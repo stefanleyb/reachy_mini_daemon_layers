@@ -64,7 +64,8 @@
         "verify.py"
       ],
       "compatible_daemon_versions": [
-        "1.10.0"
+        "1.10.0",
+        "1.15.1"
       ],
       "sha256": {
         "body_motor_igain.py": "274641ecb4354733adafc07b96641dedd1018e138c5dfd55975bc3e410f4a520",
@@ -87,7 +88,8 @@
         "verify.py"
       ],
       "compatible_daemon_versions": [
-        "1.10.0"
+        "1.10.0",
+        "1.15.1"
       ],
       "sha256": {
         "face_loss_return.py": "56e563dcd0565b81e968f1db82e2b72a39f8d6d0f87a4fe2f3c8fd2152e9dd79",
@@ -99,27 +101,27 @@
     },
     {
       "name": "face-frame-sync",
-      "version": "08d9e40ca",
+      "version": "2026-12-02.1",
       "kind": "permanent correction",
-      "path": "/home/pollen/frame_pose_sync_08d9e40ca",
-      "legacy_paths": [],
+      "path": "/opt/reachy-mini-layers/face-frame-sync",
+      "legacy_paths": [
+        "/home/pollen/frame_pose_sync_08d9e40ca"
+      ],
       "order": 90,
-      "hook": null,
+      "hook": "face_frame_sync",
       "required_files": [
-        "reachy_mini/media/camera_timestamps.py"
+        "face_frame_sync.py",
+        "verify.py"
       ],
       "compatible_daemon_versions": [
-        "1.10.0"
+        "1.15.1"
       ],
       "sha256": {
-        "reachy_mini/daemon/backend/abstract.py": "df946646cf94c1673415916122c0515a45b595cd205ad21e8633c25f3aee8116",
-        "reachy_mini/media/camera_timestamps.py": "657002b73c80eaee277fcd8506d017d5f1a1bf133f24f3c0c7bff26ea27e943b",
-        "reachy_mini/media/media_server.py": "34f351db94140537cc5f0c99eaf237c39d8d7283666c7b67baa925f952e6e2db",
-        "reachy_mini/vision/face_tracking.py": "246c5341b34f975c9abb67ce229509d053cc918550b0310283ad6e8996e32eb1"
+        "face_frame_sync.py": "37e62341802641a0fb64b3eb9a024f376752409eb9764c91b33b2b716deac4e4",
+        "verify.py": "5ea7280e595e65d946cc885d63fee769a30f12d70ad4d1c1b2c35a3c6b0bad0d"
       },
       "verifier": {
-        "type": "import_path",
-        "module": "reachy_mini.media.camera_timestamps"
+        "type": "face_frame_sync"
       }
     }
   ]

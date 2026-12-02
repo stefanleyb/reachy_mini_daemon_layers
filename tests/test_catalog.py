@@ -7,10 +7,9 @@ path, records a stale hash or names a verifier the manager does not implement
 would otherwise reach the robot before any test noticed.
 
 The manager is located through ``REACHY_LAYER_MANAGER_ROOT`` (default: the
-sibling checkout), matching ``test_body_motor_igain``. The upstream-backed
-``face-frame-sync`` layer ships inside the daemon source tree rather than this
-repository, so its files are resolved through ``REACHY_MINI_UPSTREAM_SRC``
-(default: the sibling upstream checkout) and skipped when it is absent.
+sibling checkout), matching ``test_body_motor_igain``. Every layer's files
+live in this repository: package overlays (copies of the daemon) are no longer
+allowed, and ``test_no_layer_ships_a_daemon_package_copy`` keeps it that way.
 """
 
 from __future__ import annotations
@@ -28,11 +27,6 @@ MANAGER_ROOT = Path(
         "REACHY_LAYER_MANAGER_ROOT", ROOT.parent / "reachy_mini_layer_manager"
     )
 )
-UPSTREAM_SRC = Path(
-    os.environ.get(
-        "REACHY_MINI_UPSTREAM_SRC", ROOT.parent.parent / "upstream" / "reachy_mini" / "src"
-    )
-)
 CATALOG = ROOT / "layers.json"
 
 sys.path.insert(0, str(MANAGER_ROOT))
@@ -45,18 +39,13 @@ LOCAL_SOURCES = {
     "body-yaw-calibration": ROOT / "layers" / "body_yaw_calibration",
     "body-motor-igain": ROOT / "layers" / "body_motor_igain",
     "face-loss-return": ROOT / "layers" / "face_loss_return",
+    "face-frame-sync": ROOT / "layers" / "face_frame_sync",
 }
-# Layers whose files live in the upstream daemon checkout.
-UPSTREAM_LAYERS = {"face-frame-sync"}
 
 
 def source_dir(name: str) -> Path | None:
-    """Where this layer's recorded files are kept, or None when unavailable."""
-    if name in LOCAL_SOURCES:
-        return LOCAL_SOURCES[name]
-    if name in UPSTREAM_LAYERS:
-        return UPSTREAM_SRC if UPSTREAM_SRC.is_dir() else None
-    return None
+    """Where this layer's recorded files are kept, or None when unmapped."""
+    return LOCAL_SOURCES.get(name)
 
 
 class CatalogLoadsTest(unittest.TestCase):
@@ -74,7 +63,7 @@ class CatalogLoadsTest(unittest.TestCase):
         manifest = Manifest.load(CATALOG)
         for layer in manifest.layers:
             self.assertTrue(
-                layer.name in LOCAL_SOURCES or layer.name in UPSTREAM_LAYERS,
+                layer.name in LOCAL_SOURCES,
                 f"{layer.name} is not mapped to a source location in this test",
             )
 
@@ -116,6 +105,21 @@ class CatalogContentTest(unittest.TestCase):
                 )
                 checked += 1
         self.assertGreater(checked, 0, "no layer files were hashed")
+
+    def test_no_layer_ships_a_daemon_package_copy(self) -> None:
+        # A reachy_mini package on PYTHONPATH shadows the installed daemon:
+        # the robot then runs code other than the version it reports.
+        for layer in self.manifest.layers:
+            self.assertIsNotNone(layer.hook, f"{layer.name} has no hook module")
+            for name in (*layer.required_files, *layer.sha256):
+                self.assertFalse(
+                    name.split("/")[0] == "reachy_mini",
+                    f"{layer.name} ships daemon package file {name}",
+                )
+            directory = source_dir(layer.name)
+            if directory is not None:
+                self.assertFalse((directory / "reachy_mini").exists(),
+                                 f"{layer.name} source contains a reachy_mini package")
 
     def test_required_files_are_present_and_hashed(self) -> None:
         for layer in self.manifest.layers:

@@ -1,7 +1,13 @@
 # Face Frame-Synchronization Layer Plan
 
-- Catalog version: `08d9e40ca`.
-- Respond to upstream review with evidence-backed changes only.
-- Rebuild and update catalog hashes as one reviewed release if the upstream
-  overlay changes.
+- Catalog version: `2026-12-02.1` (wrappers now keep other layers' markers), hook form, checked against daemon 1.15.1
+  only. Replaces the `08d9e40ca` package overlay (kept as the legacy path so
+  the manager recognises and removes it from `PYTHONPATH`).
+- Offline: 31 tests against real 1.15.1 classes, mutation-checked. Robot:
+  GStreamer pieces checked with standalone scripts. **Not yet hardware-accepted
+  as a running daemon layer** — see the rollout in the layer manager's PLAN.
+- Next: update PR #1396 for 1.15.1 (the commit applies with three trivial
+  conflicts). If merged upstream, retire this layer.
+- On a daemon update: re-run the tests under the new version, review any
+  refused source fragment, then add the version to the catalog.
 - Do not add body-following or residual-motion behavior to this layer.
