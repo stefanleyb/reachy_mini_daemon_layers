@@ -100,6 +100,33 @@
       }
     },
     {
+      "name": "turn-towards-person",
+      "version": "2026-12-05.1",
+      "kind": "permanent behaviour",
+      "path": "/opt/reachy-mini-layers/turn-towards-person",
+      "legacy_paths": [],
+      "order": 40,
+      "hook": "turn_towards_person",
+      "required_files": [
+        "turn_towards_person.py",
+        "ttp_core.py",
+        "ttp_body_controller.py",
+        "verify.py"
+      ],
+      "compatible_daemon_versions": [
+        "1.15.1"
+      ],
+      "sha256": {
+        "turn_towards_person.py": "80bd5f287952177425544526269be96cf054f41a532865331581c0b8e61625be",
+        "ttp_core.py": "a9327c4791e15ebb3f8cfa3dd0a19a971fb7dad73c57de1258d96fb39a4eea95",
+        "ttp_body_controller.py": "46e4af7a44062d2f5dfff5160e8652a9a78fb98774be99b173e9ebe3482f42e9",
+        "verify.py": "c45f7f472df24a540eca8ed5db250314ef57d4adb9c5cc9cfb9ef16aa579da6d"
+      },
+      "verifier": {
+        "type": "turn_towards_person"
+      }
+    },
+    {
       "name": "face-frame-sync",
       "version": "2026-12-02.1",
       "kind": "permanent correction",

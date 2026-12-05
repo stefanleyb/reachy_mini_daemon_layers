@@ -1,4 +1,30 @@
-# Turn Towards the Person — Design (not built)
+# Turn Towards the Person — Design
+
+**Status (2026-12-05): built and tested offline, not yet tried on the robot.**
+Code: `turn_towards_person.py` (daemon hook and routes), `ttp_core.py` (senses,
+estimate, aim, body centring), `ttp_body_controller.py` (the accepted Zone A /
+Zone B controller, copied verbatim), `verify.py`. Tests:
+`tests/test_turn_towards_person.py`, on the real stock methods of daemon 1.15.1
+and of Pollen's #1619. Not built yet: the Conversation app's custom tool.
+
+Decisions taken while building (2026-12-05):
+
+- Daemon moves (`goto_target`, recorded moves, wake/sleep gotos) start from the
+  measured pose, which already includes the turn and the body offset; the layer
+  takes their start back to the app's frame, so they play around the aim with
+  no jump, and a move ending at "body 0" ends on the aim.
+- Going to sleep disables tracking, so aim and offset ease back to the front
+  (1 s and 1.5 s) while the sleep move plays; motors off resets them at once.
+- With stock face tracking, when Pollen's head gives the person up after a
+  loss and returns to the front, the aim follows it to the front (the body too)
+  and the old sighting is dropped; in "turn towards the person" the aim holds.
+- A fresh stock tracking enable selects "track my face"; weight-only changes
+  (the Conversation app's pause and resume) keep the chosen mode.
+- Settings (tolerance, body centring) are kept in memory: they return to the
+  defaults (4°, on) when the daemon restarts.
+- Known limit: while the body offset is not zero, IK runs every tick, so a
+  joint-space command (`set_head_joints`, `goto_joint_positions`) is overridden,
+  as stock tracking already does while it is on.
 
 Step 1 of `coordination/workstreams/face-and-body/attention-architecture.md`.
 Owner decisions: "turn towards a person when interacting with them", not
