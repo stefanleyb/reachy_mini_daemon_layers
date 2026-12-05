@@ -6,11 +6,37 @@ Owner decisions: "turn towards a person when interacting with them", not
 
 ## Behaviour
 
-A **separate tool**, next to the stock face tracking, which stays intact and
-available (owner decision, 2026-12-04). When it is on, the robot turns **in
-the horizontal plane** towards the person. The app keeps full control of
-pitch, roll, height and expressions; its poses are turned towards the person.
-The body then centres on that same direction (see "Body" below).
+One layer, installed once (owner decision, 2026-12-05), with a shared core
+and two ways of moving the head:
+
+```
+Always running whenever the robot attends to someone (any tracking on):
+  camera sighting → person estimate → aim → body centres on the aim
+
+Head, as the app chooses:
+  "track my face"           → Pollen's face tracking, unchanged
+  "turn towards the person" → this layer's head turn towards the aim
+```
+
+- **Shared core.** Reads the person's direction from the stock tracker's
+  target (it never changes how stock tracking moves the head), keeps the
+  aim, and centres the body on it. It runs under both head modes, so the
+  body centres on the person during stock face tracking too (owner,
+  2026-12-05). Later senses (sound) plug into this core and serve both
+  modes.
+- **Head mode "turn towards the person".** A separate choice next to the
+  stock face tracking, which stays intact and available (owner decision,
+  2026-12-04). The robot turns **in the horizontal plane** towards the
+  person; the app keeps full control of pitch, roll, height and
+  expressions, and its poses are turned towards the person.
+- **Tracking off** (neither mode): no aim; the aim and the body offset ease
+  back to 0, and the robot is exactly stock.
+- **Setting: body centring on/off**, on by default, for apps that drive the
+  body themselves and for with/without comparisons.
+- The body part was planned as a separate `body_following` layer; it is now
+  part of this layer, and `../body_following/PLAN.md` holds its detailed
+  notes (controller, daemon facts, comparison with the stock automatic body
+  yaw).
 
 ## Words used here
 
@@ -86,14 +112,16 @@ refuses an unknown version rather than guess. A new sighting is a target
 change while a face is present; the reset to the front after a face loss is
 ignored.
 
-## Activation (owner decision, 2026-12-04)
+## Activation (owner decisions, 2026-12-04 and 2026-12-05)
 
 - Own routes in the daemon API, under `/api/layers/turn-towards-person/`
-  (`enable`, `disable`, `status`), added in `create_app` without touching
-  existing routes.
-- "enable" starts the stock face detector (through the stock tracking path),
-  but the layer applies the aim instead of the stock face aim. Enabling
-  stock face tracking switches back to it; the last request wins.
+  (`enable`, `disable`, `status`, and the body-centring setting), added in
+  `create_app` without touching existing routes.
+- "enable" selects the head mode "turn towards the person": it starts the
+  stock face detector (through the stock tracking path), but the layer
+  applies the aim instead of the stock face aim. Enabling stock face
+  tracking switches back to Pollen's head behaviour; the last request wins.
+  Body centring does not depend on this choice.
 - The Conversation app uses it **without modification**, through a custom
   tool in its external tools folder (`external_content/external_tools/`)
   calling the local route, so the voice model can choose between "track my
@@ -126,9 +154,10 @@ The body **centres on the aim**, then lets apps and animations move it:
   centred" (0°) with the aim at 20° gets 20°; an emotion asking for 20°
   gets 40°. The centring and the animation simply add up, so where the
   animation ends is always "its own end + the aim".
-- Result: head and body together are the app's whole pose turned by the
-  aim; the body just gets there more slowly than the head, as a person's
-  does. The head-to-body angle the app asks for is kept.
+- Result, in "turn towards the person" mode: head and body together are
+  the app's whole pose turned towards the person; the body gets there more
+  slowly than the head, as a person's does, and only once the aim is far
+  enough off (Zone A below).
 - **When and how the body moves is the accepted two-zone controller,
   unchanged** (owner decision, 2026-12-05): Zone A recentres calmly (aim at
   least 15° to one side for 1 s, body still: one 1.5 s min-jerk move); Zone B
@@ -136,10 +165,9 @@ The body **centres on the aim**, then lets apps and animations move it:
   head; its output moves the offset. So an aim change under 15° is covered
   by the head alone, as in the accepted app.
 - The same body behaviour runs with stock face tracking too (owner,
-  2026-12-05), driven by an aim computed in the background from the
-  tracker's target.
+  2026-12-05): it is the shared core, whichever head mode is chosen.
 - Pollen's automatic body yaw (65°) stays on as the last-resort safety net.
-- Details: `../body_following/PLAN.md`.
+- Detailed notes: `../body_following/PLAN.md`.
 
 ## Owner choices
 
@@ -149,6 +177,7 @@ The body **centres on the aim**, then lets apps and animations move it:
 | Re-aim speed | minimum-jerk, 0.4 s + angle / 180°/s, to be tried (2026-12-04) |
 | Person lost | hold the last direction; no ease to front (2026-12-04) |
 | Pitch | app only; no "keep in view" correction for now (2026-12-04) |
+| Structure | one layer: shared core (senses, estimate, aim, body) under both head modes; body-centring setting, on by default (2026-12-05) |
 | Body | centres on the aim with the accepted Zone A / Zone B, unchanged; animations add on top; also with stock tracking; Pollen's 65° turn as safety net (2026-12-05) |
 | Structure | separate senses / estimate / aim / actuation parts (2026-12-05) |
 | face-loss-return | stays enabled: it serves stock tracking, and has nothing to act on in this mode (2026-12-04) |

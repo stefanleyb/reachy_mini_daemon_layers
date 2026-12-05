@@ -1,4 +1,10 @@
-# Body-Following Layer Plan (design, not built)
+# Body-Following Plan (design, not built)
+
+> **2026-12-05 (owner decision):** not a separate layer any more. Body
+> centring is part of the `turn_towards_person` layer's shared core, active
+> under both head modes (stock face tracking and "turn towards the person").
+> This file keeps the detailed notes for that body part. The decisions at the
+> end supersede the earlier proposals above them.
 
 Goal: move the body-following behavior of the accepted app
 (`apps/reachy_mini_body_following`, v0.13.0) into the daemon, so every app
