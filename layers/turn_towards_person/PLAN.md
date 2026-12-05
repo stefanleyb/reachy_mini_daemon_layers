@@ -347,9 +347,12 @@ Installing on the robot (to confirm there, step 20):
   the instance `.env` loaded later does **not** refresh it. The daemon
   launches apps with a copy of its own environment and its working folder.
 - So: copy the tool to a folder on the robot (e.g.
-  `/home/pollen/conversation_app_tools/`), then give the daemon that
-  variable: either a `.env` in the daemon's working folder (check
-  `systemctl show reachy-mini-daemon -p WorkingDirectory`), or an
-  `Environment=` line in a daemon drop-in (one restart, motors off). Choose
-  with the owner on the robot.
+  `/home/pollen/conversation_app_tools/`), then put one line,
+  `REACHY_MINI_EXTERNAL_TOOLS_DIRECTORY=/home/pollen/conversation_app_tools`,
+  in a `.env` file in the daemon's working folder (check
+  `systemctl show reachy-mini-daemon -p WorkingDirectory`; the app searches
+  that folder and its parents). Owner decision, 2026-12-05: the settings file,
+  not a daemon drop-in. On the robot, first check no `.env` already exists
+  there (add the line to it rather than replace it). Any other app that
+  searches for a `.env` the same way would also see this one harmless line.
 - Then enable the tool for the profile in Tools → Tool access.
