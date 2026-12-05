@@ -5,7 +5,8 @@ Code: `turn_towards_person.py` (daemon hook and routes), `ttp_core.py` (senses,
 estimate, aim, body centring), `ttp_body_controller.py` (the accepted Zone A /
 Zone B controller, copied verbatim), `verify.py`. Tests:
 `tests/test_turn_towards_person.py`, on the real stock methods of daemon 1.15.1
-and of Pollen's #1619. Not built yet: the Conversation app's custom tool.
+and of Pollen's #1619. Conversation app tool: `conversation_app/turn_towards_person.py`
+(see "Conversation app tool"). Robot tests, in order: see "Tests".
 
 Decisions taken while building (2026-12-05):
 
@@ -230,13 +231,125 @@ The body **centres on the aim**, then lets apps and animations move it:
 
 ## Tests
 
-- Offline, against the real 1.15.1 classes and #1619's: camera source on
-  both adapters (sightings vs reset after loss); estimate hold; aim
-  tolerance, re-aim trajectory and hold through pause, loss and expressions;
-  weight-0 pass-through; composition keeps pitch and roll; body offset adds
-  to the app's body and finishes aligned when an animation interrupts the
-  centring; easing to 0 on disable; no offset on sleep and wake.
-- Robot, with the Conversation app and the 2026-12-03 recorder: during
-  emotions the head's yaw stays within about ±10° of the person; no
-  front-drop at the end of a turn; the body centres on the person;
-  control-loop rate unchanged; folding to sleep while turned ends centred.
+### Offline (done 2026-12-05, all passing)
+
+Run with the upstream venv (`upstream/reachy_mini/.venv/bin/python`):
+
+- `tests/test_turn_towards_person.py` — 9 core tests (aim tolerance and
+  re-aim, release, Zone A / Zone B on the aim, controller copied verbatim)
+  and 14 hook tests run on the real stock methods of **both** daemon 1.15.1
+  and Pollen's #1619: track mode, turn mode keeps pitch, pause pass-through
+  and resume, fresh stock enable selects "track my face", mode cross-fade,
+  release on tracking off, motors off, person lost (turn holds, track returns
+  to front), daemon moves around the aim, settings route, other layers'
+  markers kept.
+- `tests/test_turn_towards_person_tool.py` — 6 tests of the Conversation app
+  tool, including loading through the app's own external-tool loader
+  (needs the app clone in `upstream/reachy_mini_conversation_app`).
+- `tests/test_catalog.py` and the other layer suites: unchanged, passing.
+
+### On the robot, in this order
+
+Do this **after** the #1396 capture-time test, and only with the owner
+present. Each step says what to look at; stop at the first failure.
+Robot asleep and motors off whenever a step changes the daemon.
+
+**A. Install and check that nothing changes by itself**
+
+1. Note the versions: daemon (`1.15.1` expected) and the Conversation app
+   (Settings, or `pip show` in the apps venv). The tool needs app ≥ 1.0.1
+   (checked: v1.0.1 to v1.3.0 share the same tool interface).
+2. `../reachy_mini_layer_manager/manage.sh deploy` (copies files only; the
+   daemon is not changed or restarted).
+3. Motors off, then `manage.sh set body-motor-igain face-loss-return
+   face-frame-sync turn-towards-person` (one restart, no motion).
+   Expect: the manager's verify passes; the journal shows
+   `enabled hook: turn_towards_person`; `GET
+   http://reachy-mini.local:8000/api/layers/turn-towards-person/status`
+   answers with `"head_mode": "track my face"`, `"daemon_adapter": "pose"`.
+4. Wake the robot with tracking **off**: it wakes, moves and sleeps exactly
+   as before; status shows aim 0 and body offset 0 throughout.
+
+**B. Body centring with Pollen's face tracking ("track my face")**
+
+5. Start face tracking (weight 1) with you sitting in front. Expect: head on
+   your face, body still (aim within 15° of the front).
+6. Move about 30° to one side and stay. Expect: the head follows at once;
+   about 1 s later the body turns calmly (1.5 s) to face you (Zone A); status
+   shows the body offset reaching the aim.
+7. Small moves (under 15°): the body does not move; the head follows.
+8. Move quickly by about 60°: the body starts at once and the head-to-body
+   twist stays near 40° at most (Zone B), then the body finishes calmly.
+9. Leave the camera's view: after about 2 s the head returns to the front and
+   the body follows it back (Zone A); come back: it finds you again.
+
+**C. "Turn towards the person" head mode (route by hand)**
+
+10. `curl -X POST .../turn-towards-person/enable`. Expect: a smooth switch
+    (0.5 s), head facing your direction, its tilt (pitch) still the app's.
+11. Move by 2-3°: nothing (tolerance 4°). Move by 8-10°: one smooth re-aim.
+12. Watch the status `sightings` and `aim_target_deg` for a minute sitting
+    still: the aim should not wander. Then try `{"tolerance_deg": 3}` through
+    `/settings` and compare; keep the better value.
+13. Leave the view: the robot keeps facing where you were (held).
+14. `/settings {"body_centring": false}`: the body eases back to the app's
+    angle; `true` again: it centres again.
+15. `curl -X POST .../disable`: smooth switch back to Pollen's tracking.
+
+**D. Moves, pauses and sleep while turned**
+
+16. Turned towards you at about 30°, play an emotion and a goto with
+    "body 0" through the daemon API. Expect: no jump at the start; the move
+    plays around your direction; the goto ends with the body facing you.
+17. Pause tracking (weight 0), as the Conversation app does when it speaks:
+    the head keeps its direction (no jump to the front, no double turn);
+    resume (weight 1): the turn fades back in, mode unchanged.
+18. Go to sleep while turned. Expect: aim and body ease back to the front
+    while the sleep move plays; the robot folds up straight at the usual
+    sleep pose; status shows aim 0, offset 0, motors off.
+19. Wake again: nothing is turned.
+
+**E. With the Conversation app**
+
+20. Install the tool (see "Conversation app tool" below), enable
+    `turn_towards_person` and disable `head_tracking` in the profile's
+    Tools → Tool access; restart the app.
+21. Say "turn towards me", "follow my face", "stop following me"; check the
+    status route after each (`head_mode`, `tracking`).
+22. Have a conversation with emotions, with the 2026-12-03 recorder on.
+    Expect: during emotions the head's yaw stays within about ±10° of you; no
+    drop to the front at the end of a turn; the body centres on you; the
+    control loop rate is unchanged.
+
+**F. Restart and removal**
+
+23. Restart the daemon (through the manager, motors off): settings return to
+    their defaults (4°, body centring on), mode "track my face".
+24. `manage.sh disable turn-towards-person`: the robot is exactly stock
+    again (status route gone).
+
+## Conversation app tool
+
+`conversation_app/turn_towards_person.py` is an external tool for Pollen's
+Conversation app (pollen-robotics/reachy_mini_conversation_app, read at
+v1.3.0 on 2026-12-05). One tool, `turn_towards_person`, with `mode` =
+`turn_towards` | `track_face` | `stop`. It switches tracking through the app's
+own movement manager (so the app's pause while speaking and its shutdown keep
+working) and the head mode through the layer's routes. Without the layer,
+"turn towards" falls back to face tracking and tells the model so. It
+replaces the built-in `head_tracking` tool in a profile (the built-in one
+cannot switch back from "turn towards", since tracking is already on).
+
+Installing on the robot (to confirm there, step 20):
+
+- The app reads `REACHY_MINI_EXTERNAL_TOOLS_DIRECTORY` once, at import, from
+  the process environment or a `.env` found upward from its working folder;
+  the instance `.env` loaded later does **not** refresh it. The daemon
+  launches apps with a copy of its own environment and its working folder.
+- So: copy the tool to a folder on the robot (e.g.
+  `/home/pollen/conversation_app_tools/`), then give the daemon that
+  variable: either a `.env` in the daemon's working folder (check
+  `systemctl show reachy-mini-daemon -p WorkingDirectory`), or an
+  `Environment=` line in a daemon drop-in (one restart, motors off). Choose
+  with the owner on the robot.
+- Then enable the tool for the profile in Tools → Tool access.

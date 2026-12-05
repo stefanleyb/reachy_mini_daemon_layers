@@ -85,6 +85,7 @@ python tests/test_body_motor_igain.py
 python tests/test_body_yaw_calibration.py
 python tests/test_face_loss_return.py
 python tests/test_turn_towards_person.py   # runs on daemon 1.15.1 and Pollen's #1619
+python tests/test_turn_towards_person_tool.py   # the Conversation app tool (needs the app clone)
 ```
 
 ## Status and licence
