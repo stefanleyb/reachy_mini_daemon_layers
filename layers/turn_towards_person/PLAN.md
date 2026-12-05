@@ -1,0 +1,181 @@
+# Turn Towards the Person — Design (not built)
+
+Step 1 of `coordination/workstreams/face-and-body/attention-architecture.md`.
+Owner decisions: "turn towards a person when interacting with them", not
+"track the face" (2026-12-03); name "turn towards the person" (2026-12-05).
+
+## Behaviour
+
+A **separate tool**, next to the stock face tracking, which stays intact and
+available (owner decision, 2026-12-04). When it is on, the robot turns **in
+the horizontal plane** towards the person. The app keeps full control of
+pitch, roll, height and expressions; its poses are turned towards the person.
+The body then centres on that same direction (see "Body" below).
+
+## Words used here
+
+- **Aim**: the horizontal direction, in the room, that the robot has decided
+  to face. It changes rarely and smoothly. It is not where the head is right
+  now: during an emotion the head can be far from the aim, and returns to it.
+- **Observation**: one sighting of a person's direction from one sense, with
+  its time and how precise it is.
+- **Person estimate**: the current best belief of where the person is,
+  combined from observations.
+
+## Components (owner request, 2026-12-05)
+
+Built as four separate parts with small interfaces, so that later senses and
+decisions plug in without reworking step 1. Step 1 builds the simplest
+version of each.
+
+| Part | Step 1 | Later, without changing the other parts |
+|---|---|---|
+| **1. Observation sources** | camera only: the stock tracker's target, as a world azimuth | sound (direction of arrival, coarse), several faces, person identity |
+| **2. Person estimate** | one person; the latest camera observation; held when the face is lost | combine sources by precision ("voice at 60°, face at 64°": trust the face); keep a voice-only person until a face confirms it |
+| **3. Aim** | 6° tolerance, smooth re-aim, held, eased to the front when switched off | attention choices (who, glances, looking away while listening, Pollen's modes) |
+| **4. Actuation** | head: app pose turned by the aim; body: centres on the aim | unchanged |
+
+Interfaces, fixed now:
+
+- An observation is `(source, time, world azimuth, precision in degrees,
+  optional elevation, optional person id)`. Directions are **in the room
+  (world frame) at the moment the sense captured them**, not relative to
+  the head: the head moves, the room doesn't. Each source converts with the
+  head pose at its own capture time (the camera already does, thanks to
+  frame-sync / #1396; the microphones sit in the head, so a sound source
+  will do the same with the head pose at the audio time).
+- Precision is per observation, so the estimate can weigh a face (about
+  1-2°) against a voice (tens of degrees) without special cases.
+- The aim only reads the person estimate, never a sense directly. It can aim
+  at a person no camera has seen yet (turn to a voice), and a later face
+  observation just refines the estimate; the aim re-aims if the refinement
+  exceeds the tolerance. Example: voice at 60° with no face in view → turn
+  to 60° → the camera now sees a face at 64° → re-aim only if beyond 6°.
+- Actuation only reads the aim, so the head and the body never depend on
+  which sense found the person.
+
+## Facts it relies on (checked 2026-12-04 and 2026-12-05)
+
+- Stock tracking turns each detection into a target in the room:
+  1.15.1 keeps it as a 4×4 pose (`_tracking_target_pose`, set by
+  `set_tracking_face`); Pollen's #1619 removes `set_tracking_face` and keeps
+  it as angles (`_tracking_target_rpy`). Both are updated in or before
+  `step_head_tracking`. With the frame-sync fix the target uses the head pose
+  at the photo's capture time, so it is right while the head moves.
+- After a sustained face loss, 1.15.1 resets the target to the front pose
+  (face-loss-return): that is not a sighting and must not count as one.
+- The app's head pose (`target_head_pose`) is in the room frame, around the
+  front pose (Conversation app: breathing, emotions, gestures).
+- Control tick: measure, `step_head_tracking`, then
+  `update_target_head_joints_from_ik(target_head_pose, target_body_yaw)`,
+  which blends the tracking aim in by weight.
+- Automatic body yaw (stock, in the kinematics): changes the body only when
+  head-to-body yaw would exceed 65° (body limit 160°); below that the
+  requested body angle is kept exactly (tested with the real kinematics).
+- Camera field of view: about 87° horizontal; about 56° vertical at the
+  default 16:9 resolution (computed, not measured).
+
+## Survives Pollen's #1619
+
+The camera source reads the stock target **after** `step_head_tracking`
+instead of wrapping `set_tracking_face`. One small adapter per daemon
+version (1.15.1: forward axis of `_tracking_target_pose`; #1619: yaw of
+`_tracking_target_rpy`), chosen at startup; the layer's version check
+refuses an unknown version rather than guess. A new sighting is a target
+change while a face is present; the reset to the front after a face loss is
+ignored.
+
+## Activation (owner decision, 2026-12-04)
+
+- Own routes in the daemon API, under `/api/layers/turn-towards-person/`
+  (`enable`, `disable`, `status`), added in `create_app` without touching
+  existing routes.
+- "enable" starts the stock face detector (through the stock tracking path),
+  but the layer applies the aim instead of the stock face aim. Enabling
+  stock face tracking switches back to it; the last request wins.
+- The Conversation app uses it **without modification**, through a custom
+  tool in its external tools folder (`external_content/external_tools/`)
+  calling the local route, so the voice model can choose between "track my
+  face" and "turn towards me".
+
+## Head
+
+1. **Composition** (wrapping `update_target_head_joints_from_ik`):
+   `head = Rz(aim) · app_pose` (rotation and position turned about the
+   vertical axis), and the stock face-aim blend is skipped for that call. A
+   nod stays a nod in any direction; pitch and roll stay the app's.
+2. **App pauses: pass-through.** When an app pauses tracking (weight 0) it
+   takes full control with absolute poses; the Conversation app then anchors
+   expressions on the measured head, which already includes the aim, so
+   turning them again would double it. At weight 0 the app's pose passes
+   through unchanged and the aim is held.
+3. **Limits:** the aim is clamped to the reachable range (body clamp plus
+   head-to-body margin).
+
+## Body (owner decision, 2026-12-05)
+
+The body **centres on the aim**, then lets apps and animations move it:
+
+- The layer owns a **body offset** that moves smoothly towards the aim and
+  is added to whatever body angle the app or animation asks for:
+  `body = app_body + offset`. Once the offset has reached the aim, the layer
+  does nothing more until the aim changes.
+- Animations that move the body play **around** the aim, and finish aligned
+  with it even if the centring has not finished: an app asking for "body
+  centred" (0°) with the aim at 20° gets 20°; an emotion asking for 20°
+  gets 40°. The centring and the animation simply add up, so where the
+  animation ends is always "its own end + the aim".
+- Result: head and body together are the app's whole pose turned by the
+  aim; the body just gets there more slowly than the head, as a person's
+  does. The head-to-body angle the app asks for is kept.
+- This replaces the accepted app's trigger rules (Zone A windows) as the
+  way the body follows **in this mode**: the aim is already filtered (6°
+  tolerance, held), so the body has nothing left to detect. The body
+  trajectory reuses the accepted timing (min-jerk, 1.5 s) as a start.
+- Details and the comparison with the stock automatic body yaw: see
+  `../body_following/PLAN.md`.
+
+## Owner choices
+
+| Choice | Decision |
+|---|---|
+| Tolerance before re-aiming | 6° (owner, 2026-12-04): what makes this "overall direction" rather than tracking |
+| Re-aim speed | minimum-jerk, 0.4 s + angle / 180°/s, to be tried (2026-12-04) |
+| Person lost | hold the last direction; no ease to front (2026-12-04) |
+| Pitch | app only; no "keep in view" correction for now (2026-12-04) |
+| Body | centres on the aim; animations add on top (2026-12-05) |
+| Structure | separate senses / estimate / aim / actuation parts (2026-12-05) |
+| face-loss-return | stays enabled: it serves stock tracking, and has nothing to act on in this mode (2026-12-04) |
+
+## Safety points to check when building
+
+- **Sleep and wake:** the daemon's own sleep and wake moves also pass
+  through the body and head composition. The aim and offset must not apply
+  to them (otherwise the robot would fold turned 20°); "disable", motors
+  off and going to sleep bring them back to 0 first.
+- **Tracking off / disable:** the aim eases back to 0 (the front), so head
+  and body return to where the app expects them.
+- The I-gain layer's ±120° body clamp stays applied after the offset is
+  added.
+
+## Known limits
+
+- `sweep_look` and `move_head left/right` become relative to the person
+  (owner's example: +160° clamped, -80°, then back to the person). Fixed
+  only by attention scan or control leases (step 2).
+- One tracked person (stock face selection), until the estimate grows.
+- During an app pause, unanchored moves (e.g. breathing starting mid-reply)
+  still play around the robot's front, as today.
+
+## Tests
+
+- Offline, against the real 1.15.1 classes and #1619's: camera source on
+  both adapters (sightings vs reset after loss); estimate hold; aim
+  tolerance, re-aim trajectory and hold through pause, loss and expressions;
+  weight-0 pass-through; composition keeps pitch and roll; body offset adds
+  to the app's body and finishes aligned when an animation interrupts the
+  centring; easing to 0 on disable; no offset on sleep and wake.
+- Robot, with the Conversation app and the 2026-12-03 recorder: during
+  emotions the head's yaw stays within about ±10° of the person; no
+  front-drop at the end of a turn; the body centres on the person;
+  control-loop rate unchanged; folding to sleep while turned ends centred.
