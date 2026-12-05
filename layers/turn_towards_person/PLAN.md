@@ -248,6 +248,16 @@ Run with the upstream venv (`upstream/reachy_mini/.venv/bin/python`):
   (needs the app clone in `upstream/reachy_mini_conversation_app`).
 - `tests/test_catalog.py` and the other layer suites: unchanged, passing.
 
+### In the simulator (done 2026-12-05, all as planned)
+
+Sections B, C and D below were rehearsed in Pollen's MuJoCo simulator with a
+moving portrait (`tools/sim_face_tracking`, daemon 1.15.1 code, this layer):
+small moves leave the body still, Zone A at 35°, Zone B on a fast walk to
+95°, mode switch, tolerance, hold on loss, sleep while turned. One thing to
+watch on the robot: on the fast walk the head overshot by about 10° before
+settling. Not testable there: motors, real camera timing, the Conversation
+app.
+
 ### On the robot, in this order
 
 Do this **after** the #1396 capture-time test, and only with the owner
