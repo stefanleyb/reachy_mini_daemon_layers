@@ -32,7 +32,7 @@ version of each.
 |---|---|---|
 | **1. Observation sources** | camera only: the stock tracker's target, as a world azimuth | sound (direction of arrival, coarse), several faces, person identity |
 | **2. Person estimate** | one person; the latest camera observation; held when the face is lost | combine sources by precision ("voice at 60°, face at 64°": trust the face); keep a voice-only person until a face confirms it |
-| **3. Aim** | 6° tolerance, smooth re-aim, held, eased to the front when switched off | attention choices (who, glances, looking away while listening, Pollen's modes) |
+| **3. Aim** | tolerance (configurable, default 4°), smooth re-aim, held, eased to the front when switched off | attention choices (who, glances, looking away while listening, Pollen's modes) |
 | **4. Actuation** | head: app pose turned by the aim; body: centres on the aim | unchanged |
 
 Interfaces, fixed now:
@@ -50,7 +50,8 @@ Interfaces, fixed now:
   at a person no camera has seen yet (turn to a voice), and a later face
   observation just refines the estimate; the aim re-aims if the refinement
   exceeds the tolerance. Example: voice at 60° with no face in view → turn
-  to 60° → the camera now sees a face at 64° → re-aim only if beyond 6°.
+  to 60° → the camera now sees a face at 64° → re-aim, as 4° reaches the
+  tolerance.
 - Actuation only reads the aim, so the head and the body never depend on
   which sense found the person.
 
@@ -128,22 +129,27 @@ The body **centres on the aim**, then lets apps and animations move it:
 - Result: head and body together are the app's whole pose turned by the
   aim; the body just gets there more slowly than the head, as a person's
   does. The head-to-body angle the app asks for is kept.
-- This replaces the accepted app's trigger rules (Zone A windows) as the
-  way the body follows **in this mode**: the aim is already filtered (6°
-  tolerance, held), so the body has nothing left to detect. The body
-  trajectory reuses the accepted timing (min-jerk, 1.5 s) as a start.
-- Details and the comparison with the stock automatic body yaw: see
-  `../body_following/PLAN.md`.
+- **When and how the body moves is the accepted two-zone controller,
+  unchanged** (owner decision, 2026-12-05): Zone A recentres calmly (aim at
+  least 15° to one side for 1 s, body still: one 1.5 s min-jerk move); Zone B
+  acts beyond 40° and keeps 38°. Its input is the aim instead of the measured
+  head; its output moves the offset. So an aim change under 15° is covered
+  by the head alone, as in the accepted app.
+- The same body behaviour runs with stock face tracking too (owner,
+  2026-12-05), driven by an aim computed in the background from the
+  tracker's target.
+- Pollen's automatic body yaw (65°) stays on as the last-resort safety net.
+- Details: `../body_following/PLAN.md`.
 
 ## Owner choices
 
 | Choice | Decision |
 |---|---|
-| Tolerance before re-aiming | 6° (owner, 2026-12-04): what makes this "overall direction" rather than tracking |
+| Tolerance before re-aiming | configurable, default 4° (owner, 2026-12-05: 6° felt large; 3 or 4). Below about 3° the detector's 1-2° jitter may cause needless re-aims: try 3° on the robot |
 | Re-aim speed | minimum-jerk, 0.4 s + angle / 180°/s, to be tried (2026-12-04) |
 | Person lost | hold the last direction; no ease to front (2026-12-04) |
 | Pitch | app only; no "keep in view" correction for now (2026-12-04) |
-| Body | centres on the aim; animations add on top (2026-12-05) |
+| Body | centres on the aim with the accepted Zone A / Zone B, unchanged; animations add on top; also with stock tracking; Pollen's 65° turn as safety net (2026-12-05) |
 | Structure | separate senses / estimate / aim / actuation parts (2026-12-05) |
 | face-loss-return | stays enabled: it serves stock tracking, and has nothing to act on in this mode (2026-12-04) |
 

@@ -85,20 +85,32 @@ asking for 20° in the middle of the centring gets 40°; the animation's own
 ending then finishes the centring, and everything ends aligned with the aim.
 This is the "offset, not override" design above, with the aim as its target.
 
-Consequences:
+Second decision, same day, after the comparison below: **keep our Zone A
+and Zone B exactly as implemented and accepted** (trigger rules, thresholds,
+movements), and keep Pollen's automatic body yaw as the last-resort safety
+net. Zone B at 40° keeps the head-to-body twist visibly smaller than the
+stock 65°.
 
-- In "turn towards the person" mode the accepted app's trigger rules
-  (Zone A's two 0.5 s windows over the measured head) are no longer needed:
-  the aim is already filtered (6° tolerance, held). The body only follows a
-  min-jerk trajectory of the offset to the aim (1.5 s, as accepted, to start).
-- **Proposed, to confirm:** with stock face tracking (no turn-towards mode)
-  the same aim is still computed in the background from the tracker's target
-  and drives the body only, so the head tracks precisely while the body
-  centres calmly on the person. One body behaviour for both modes, and the
-  Zone A detector can retire.
+Resulting design:
+
+- The accepted controller moves into the daemon unchanged. Only its input
+  and its executor change:
+  - input: the **aim** instead of the measured head yaw (the two windows,
+    15° and 40° are measured between the aim and the body's follow offset);
+  - executor: Zone A's 1.5 s min-jerk move and Zone B's direct target move
+    the **offset**, which is added to the app's body angle (no daemon moves).
+- An aim change under 15° is therefore covered by the head alone, as in the
+  accepted app; beyond that the body recentres calmly, or at once past 40°.
+- **Also with stock face tracking** (owner, 2026-12-05): an aim is computed
+  in the background from the tracker's target (same tolerance and hold) and
+  drives the body only, so the head follows the face precisely while the
+  body centres calmly on the person.
 - When following stops (tracking off, disable, sleep): the offset eases back
   to 0, so the body returns to the angle the app commands. It must never
   apply to the daemon's own sleep and wake moves.
+- To check when building: Zone A's "body still" test reads the measured
+  body, which an app's own body animation also moves; Zone A then waits for
+  the animation to end, Zone B still acts.
 
 ## Stock automatic body yaw vs our Zone B (owner question, 2026-12-05)
 
@@ -129,7 +141,7 @@ Plan, before building the body part:
 2. Replay recorded head trajectories from the accepted runs through both,
    offline: how often each acts, and how far and how fast the body target
    jumps.
-3. Keep the stock turn on as the last safety net (it costs nothing below
-   65°), and add our Zone B only if the replay or the robot shows the stock
-   limit firing in normal use. Anything they handle that we don't (found in
-   step 1) is copied or reused rather than re-invented.
+3. Decided (owner, 2026-12-05): our Zone A and Zone B stay as they are; the
+   stock turn stays on as the last safety net. Steps 1-2 are now only a
+   check for anything the stock code handles that ours misses (limits,
+   wrap-around), to copy or reuse rather than re-invent.
