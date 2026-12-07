@@ -269,6 +269,7 @@ class HookTest(unittest.TestCase):
         b.target_head_pose = _pose(pitch_deg=-10.0, x=0.01)
         b.target_body_yaw = 0.0
         b.current_head_pose = np.eye(4)
+        b._active_move_depth = 0
         b.ik_required = False
         b.motor_mode = self.protocol.MotorControlMode.Enabled
         b.get_motor_control_mode = lambda: b.motor_mode
@@ -467,6 +468,61 @@ class HookTest(unittest.TestCase):
         self.assertEqual(bad.status_code, 422)
         self.assertEqual(client.post(self.layer.ROUTE_PREFIX + "/settings", json={"x": 1}).status_code, 422)
         self.assertEqual(client.get(self.layer.ROUTE_PREFIX + "/status").status_code, 200)
+
+    def test_a_rejected_settings_request_changes_nothing(self) -> None:
+        client = self.turn_mode()
+        route = self.layer.ROUTE_PREFIX + "/settings"
+        before = client.get(self.layer.ROUTE_PREFIX + "/status").json()["settings"]
+        for body in (
+            {"tolerance_deg": 9, "body_centring": "yes"},
+            {"tolerance_deg": True},
+            {"tolerance_deg": "nan"},
+            {"tolerance_deg": 9, "x": 1},
+        ):
+            self.assertEqual(client.post(route, json=body).status_code, 422, body)
+        after = client.get(self.layer.ROUTE_PREFIX + "/status").json()["settings"]
+        self.assertEqual(after, before)
+
+    def _enable_refused(self, reason: str) -> None:
+        client = self.turn_mode()
+        response = client.post(self.layer.ROUTE_PREFIX + "/enable")
+        self.assertEqual(response.status_code, 409)
+        self.assertIn(reason, response.json()["detail"])
+        self.assertFalse(self.b._tracking_enabled)  # the camera tracker never started
+        status = client.get(self.layer.ROUTE_PREFIX + "/status").json()
+        self.assertEqual(status["head_mode"], "track my face")
+
+    def test_enable_refuses_with_motors_disabled(self) -> None:
+        self.b.motor_mode = self.protocol.MotorControlMode.Disabled
+        self._enable_refused("not enabled")
+
+    def test_enable_refuses_with_the_head_folded(self) -> None:
+        self.b.current_head_pose = np.array(
+            [[0.911, 0.004, 0.413, -0.021], [-0.004, 1.0, -0.001, 0.001],
+             [-0.413, -0.001, 0.911, -0.044], [0.0, 0.0, 0.0, 1.0]]
+        )  # Pollen's SLEEP_HEAD_POSE
+        self._enable_refused("not clear of the body")
+
+    def test_enable_refuses_while_the_wake_up_move_runs(self) -> None:
+        self.b._active_move_depth = 1
+        self._enable_refused("move is still running")
+
+    def test_enable_refuses_when_the_motor_mode_cannot_be_read(self) -> None:
+        def broken() -> None:
+            raise RuntimeError("serial")
+        self.b.get_motor_control_mode = broken
+        self._enable_refused("cannot be read")
+
+    def test_unreadable_motor_mode_counts_as_motors_off(self) -> None:
+        self.start_tracking()
+        self.b.tracker.person_yaw_deg = 30.0
+        self.tick(4.0)
+
+        def broken() -> None:
+            raise RuntimeError("serial")
+        self.b.get_motor_control_mode = broken
+        self.tick(0.02)
+        self.assertEqual((self.state().aim_rad, self.state().offset_rad), (0.0, 0.0))
 
     def test_body_centring_off_keeps_the_app_body_angle(self) -> None:
         self.start_tracking()

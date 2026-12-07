@@ -55,7 +55,7 @@ from ttp_core import (
     min_jerk,
 )
 
-VERSION = "2026-12-05.1"
+VERSION = "2026-12-07.1"
 _MARKER = "__turn_towards_person__"
 ROUTE_PREFIX = "/api/layers/turn-towards-person"
 
@@ -202,10 +202,46 @@ def _target_azimuth(backend: Any, adapter: str) -> float | None:
 def _motors_on(backend: Any) -> bool:
     try:
         mode = backend.get_motor_control_mode()
-    except Exception:  # noqa: BLE001
-        return True
+    except Exception:  # noqa: BLE001 - unknown counts as off: nothing is turned
+        return False
     value = getattr(mode, "value", mode)
     return str(value).lower() == "enabled"
+
+
+# The folded sleep pose holds the head 44 mm below the awake height (Pollen's
+# SLEEP_HEAD_POSE); awake poses stay near 0. Half-way out is the least the
+# layer accepts as "head clear of the body" before it starts anything.
+HEAD_CLEAR_MIN_Z_M = -0.022
+
+
+def _wake_refusal(backend: Any) -> str | None:
+    """Why the robot is not ready to start head behaviour, or None.
+
+    A daemon-side check of the workspace wake rule: motors enabled, no move
+    (such as the wake-up motion) still running, and the measured head out of
+    the folded position. It does not replace the operator's own check that
+    the head is clear of the body.
+    """
+    try:
+        mode = backend.get_motor_control_mode()
+    except Exception as exc:  # noqa: BLE001
+        return f"motor mode cannot be read ({exc})"
+    value = str(getattr(mode, "value", mode)).lower()
+    if value != "enabled":
+        return f"motors are {value}, not enabled: wake the robot first"
+    if bool(getattr(backend, "is_move_running", False)):
+        return "a move is still running (wake-up in progress?): try again when it ends"
+    try:
+        pose = np.asarray(backend.get_present_head_pose(), dtype=np.float64)
+        height = float(pose[2, 3])
+    except Exception as exc:  # noqa: BLE001
+        return f"head position cannot be read ({exc})"
+    if not math.isfinite(height) or height < HEAD_CLEAR_MIN_Z_M:
+        return (
+            f"the head is not clear of the body (height {height * 1000:.0f} mm, "
+            "folded is -44 mm): wake the robot first"
+        )
+    return None
 
 
 # ---------------------------------------------------------------------- tick
@@ -425,8 +461,14 @@ def _add_routes(router: Any) -> None:
         return state.status(time.monotonic())
 
     async def enable(request: Request) -> dict[str, Any]:
-        """Head mode "turn towards the person"; starts tracking if it is off."""
+        """Head mode "turn towards the person"; starts tracking if it is off.
+
+        Refused (409, nothing changed) unless the robot is awake.
+        """
         backend, state = _backend_state(request)
+        refusal = _wake_refusal(backend)
+        if refusal is not None:
+            raise HTTPException(status_code=409, detail=refusal)
         with state.lock:
             state.mode = TURN
         if not getattr(backend, "_tracking_enabled", False):
@@ -459,15 +501,23 @@ def _add_routes(router: Any) -> None:
                 status_code=422,
                 detail='expected {"tolerance_deg": number, "body_centring": true|false}',
             )
+        # Validate the whole request first: a rejected request changes nothing.
+        tolerance = body.get("tolerance_deg")
+        if "tolerance_deg" in body:
+            if isinstance(tolerance, bool) or not isinstance(tolerance, (int, float)):
+                raise HTTPException(status_code=422, detail="tolerance_deg must be a number")
+            tolerance = float(tolerance)
+            if not MIN_TOLERANCE_DEG <= tolerance <= MAX_TOLERANCE_DEG:
+                raise HTTPException(
+                    status_code=422,
+                    detail=f"tolerance_deg must be within {MIN_TOLERANCE_DEG}-{MAX_TOLERANCE_DEG}",
+                )
+        if "body_centring" in body and not isinstance(body["body_centring"], bool):
+            raise HTTPException(status_code=422, detail="body_centring must be true or false")
         with state.lock:
-            try:
-                if "tolerance_deg" in body:
-                    state.set_tolerance_deg(body["tolerance_deg"])
-            except (TypeError, ValueError) as exc:
-                raise HTTPException(status_code=422, detail=str(exc)) from exc
+            if "tolerance_deg" in body:
+                state.set_tolerance_deg(tolerance)
             if "body_centring" in body:
-                if not isinstance(body["body_centring"], bool):
-                    raise HTTPException(status_code=422, detail="body_centring must be true or false")
                 state.body_centring = body["body_centring"]
         return state.status(time.monotonic())
 

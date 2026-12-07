@@ -49,11 +49,18 @@ class ToolTest(unittest.TestCase):
             reachy_mini=types.SimpleNamespace(client=client), movement_manager=self.manager
         )
 
+        self.detail = ""
+        self.live_mode = None  # head_mode answered by /status; None = no answer
+
         def handler(request: object) -> object:
             self.requests.append(str(request.url))
+            if str(request.url).endswith("/status"):
+                if self.live_mode is None:
+                    raise self.httpx.ConnectError("refused", request=request)
+                return self.httpx.Response(200, json={"head_mode": self.live_mode})
             if self.status is None:
                 raise self.httpx.ConnectError("refused", request=request)
-            return self.httpx.Response(self.status, json={})
+            return self.httpx.Response(self.status, json={"detail": self.detail})
 
         real = self.httpx.AsyncClient
         patcher = mock.patch.object(
@@ -83,10 +90,41 @@ class ToolTest(unittest.TestCase):
 
     def test_without_the_layer_it_falls_back_to_face_tracking(self) -> None:
         self.status = 404
-        self.assertIn("error", self.call(mode="turn_towards"))
+        self.assertIn("following their face instead", self.call(mode="turn_towards")["error"])
         self.manager.set_head_tracking.assert_called_once_with(True)
-        self.status = None
+        self.manager.reset_mock()
+        self.status, self.detail = 503, "turn-towards-person is not running"
         self.assertEqual(self.call(mode="track_face"), {"status": "following your face"})
+        self.manager.set_head_tracking.assert_called_once_with(True)
+
+    def test_a_robot_that_is_not_awake_starts_nothing(self) -> None:
+        self.status, self.detail = 409, "motors are disabled, not enabled: wake the robot first"
+        result = self.call(mode="turn_towards")
+        self.assertIn("wake the robot first", result["error"])
+        self.manager.set_head_tracking.assert_not_called()
+
+    def test_an_unconfirmed_outcome_is_a_failure_not_a_fallback(self) -> None:
+        for status in (None, 500):
+            self.status = status
+            for mode in ("turn_towards", "track_face"):
+                result = self.call(mode=mode)
+                self.assertIn("did not confirm", result["error"], (status, mode))
+        self.manager.set_head_tracking.assert_not_called()
+
+    def test_an_ambiguous_outcome_confirmed_by_the_live_mode_goes_on(self) -> None:
+        self.status = None
+        self.live_mode = "turn towards the person"
+        self.assertEqual(self.call(mode="turn_towards"), {"status": "turning towards you"})
+        self.manager.set_head_tracking.assert_called_once_with(True)
+        self.assertTrue(self.requests[-1].endswith("/status"))
+        self.manager.reset_mock()
+        self.assertIn("error", self.call(mode="track_face"))  # live mode is still "turn"
+        self.manager.set_head_tracking.assert_not_called()
+
+    def test_the_tool_uses_the_layers_mode_names(self) -> None:
+        layer_source = (TOOL_DIR.parent / "turn_towards_person.py").read_text()
+        for name in (self.tool_module.TURN_MODE, self.tool_module.TRACK_MODE):
+            self.assertIn(f'"{name}"', layer_source)
 
     def test_the_tool_calls_the_layers_own_routes(self) -> None:
         layer_source = (TOOL_DIR.parent / "turn_towards_person.py").read_text()

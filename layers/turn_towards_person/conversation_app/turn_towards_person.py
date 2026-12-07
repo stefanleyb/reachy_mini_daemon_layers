@@ -14,9 +14,16 @@ is still switched through the app's own movement manager, so the app's pause
 while it speaks and its clean shutdown keep working unchanged; the tool only
 adds the choice of head mode, through the layer's local routes.
 
-The two requests may reach the daemon in either order: the layer keeps the
-last mode asked for, and the app's tracking start never overrides it once
-tracking is already on.
+The layer is asked first. Its ``/enable`` refuses unless the robot is awake
+(motors on, no move running, head out of the folded position), and then the
+tool does not start tracking either. The tool only reports what it knows:
+
+* the layer accepted: tracking is started through the app;
+* the layer is known to be absent (no such route, or not running): stock
+  tracking, which is what "track my face" means, is started instead;
+* anything else (timeout, server error): the live head mode is read back
+  from ``/status``; if it cannot be confirmed, the tool reports a failure and
+  starts nothing.
 """
 
 from __future__ import annotations
@@ -72,7 +79,7 @@ class TurnTowardsPerson(Tool):
     }
 
     async def __call__(self, deps: ToolDependencies, **kwargs: Any) -> dict[str, Any]:
-        """Switch tracking through the app, then the head mode through the layer."""
+        """Select the head mode through the layer, then switch tracking through the app."""
         mode = kwargs.get("mode")
         if mode not in MODES:
             return {"error": f"mode must be one of {', '.join(MODES)}"}
@@ -82,20 +89,64 @@ class TurnTowardsPerson(Tool):
             deps.movement_manager.set_head_tracking(False)
             return {"status": "stopped following"}
 
-        deps.movement_manager.set_head_tracking(True)
-        path = "/enable" if mode == "turn_towards" else "/disable"
-        url = daemon_base_url(deps) + ROUTE_PREFIX + path
-        try:
-            async with httpx.AsyncClient(timeout=TIMEOUT_S) as client:
-                response = await client.post(url)
-            response.raise_for_status()
-        except Exception as exc:  # noqa: BLE001 - the conversation must go on
-            logger.warning("turn_towards_person: %s failed: %s", url, exc)
+        base = daemon_base_url(deps) + ROUTE_PREFIX
+        wanted = TURN_MODE if mode == "turn_towards" else TRACK_MODE
+        outcome = await _ask_layer(base, "/enable" if mode == "turn_towards" else "/disable", wanted)
+
+        if outcome == "accepted":
+            deps.movement_manager.set_head_tracking(True)
+            return {"status": "turning towards you" if mode == "turn_towards" else "following your face"}
+        if outcome == "absent":
+            # Without the layer, stock tracking is exactly "track the face".
+            deps.movement_manager.set_head_tracking(True)
             if mode == "track_face":
-                # Without the layer, stock tracking is exactly "track the face".
                 return {"status": "following your face"}
             return {
                 "error": "turning towards the user is not available on this robot; "
                 "following their face instead"
             }
-        return {"status": "turning towards you" if mode == "turn_towards" else "following your face"}
+        if outcome.startswith("refused: "):
+            return {"error": "cannot face the user now: " + outcome[len("refused: "):]}
+        return {"error": "could not change how I face the user (the robot did not confirm it)"}
+
+
+TURN_MODE = "turn towards the person"
+TRACK_MODE = "track my face"
+
+
+async def _ask_layer(base: str, path: str, wanted_mode: str) -> str:
+    """Return "accepted", "absent", "refused: <reason>" or "unknown"."""
+    try:
+        async with httpx.AsyncClient(timeout=TIMEOUT_S) as client:
+            response = await client.post(base + path)
+            if response.status_code == 200:
+                return "accepted"
+            if response.status_code == 404 or (
+                response.status_code == 503 and "not running" in _detail(response)
+            ):
+                return "absent"
+            if response.status_code in (409, 422):
+                return "refused: " + (_detail(response) or "the robot refused")
+            logger.warning("turn_towards_person: %s answered %s", base + path, response.status_code)
+    except Exception as exc:  # noqa: BLE001 - the conversation must go on
+        logger.warning("turn_towards_person: %s failed: %s", base + path, exc)
+    # Ambiguous: did the mode change or not? Ask the daemon what it is now.
+    try:
+        async with httpx.AsyncClient(timeout=TIMEOUT_S) as client:
+            response = await client.get(base + "/status")
+            response.raise_for_status()
+            status = response.json()
+    except Exception as exc:  # noqa: BLE001
+        logger.warning("turn_towards_person: head mode not confirmed: %s", exc)
+        return "unknown"
+    if isinstance(status, dict) and status.get("head_mode") == wanted_mode:
+        return "accepted"
+    return "unknown"
+
+
+def _detail(response: Any) -> str:
+    try:
+        detail = response.json().get("detail", "")
+    except Exception:  # noqa: BLE001
+        return ""
+    return detail if isinstance(detail, str) else ""

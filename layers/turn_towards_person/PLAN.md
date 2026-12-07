@@ -248,6 +248,30 @@ Run with the upstream venv (`upstream/reachy_mini/.venv/bin/python`):
   (needs the app clone in `upstream/reachy_mini_conversation_app`).
 - `tests/test_catalog.py` and the other layer suites: unchanged, passing.
 
+### Review fixes (2026-12-07, version 2026-12-07.1, offline only)
+
+From `../../TECHNICAL_REVIEW_2026-12-07.md`:
+
+- `/enable` refuses (409, nothing changed, tracking not started) unless the
+  robot is awake as far as the daemon can tell: motors `enabled`, no move
+  running (such as the wake-up motion), and the measured head higher than
+  -22 mm (folded is -44 mm, awake about 0). This does not replace the
+  operator's own look at the head before starting anything (AGENTS.md).
+- An unreadable motor mode now counts as motors off (it counted as on).
+- `/settings` validates the whole request before changing anything.
+- Conversation tool: asks the layer first and starts tracking only if the
+  layer accepted; a known-absent layer (404, or 503 "not running") falls
+  back to stock tracking; a refusal is reported with its reason; a timeout
+  or server error is checked against the live `/status` head mode and
+  reported as a failure if not confirmed.
+- The layer manager now checks this layer through its live `/status` route.
+- Access: the routes stay on the daemon's network API like Pollen's own
+  (moves, motors), with the same trust model: a trusted home network. The
+  robot tests below call them from the Mac. Owner decision if this should
+  change (local-only routes would need the tests to go through ssh).
+
+Tests: 9 core + 20 hook tests on each of 1.15.1 and #1619, 11 tool tests.
+
 ### In the simulator (done 2026-12-05, all as planned)
 
 Sections B, C and D below were rehearsed in Pollen's MuJoCo simulator with a
@@ -274,68 +298,71 @@ Robot asleep and motors off whenever a step changes the daemon.
 3. Motors off, then `manage.sh set body-motor-igain face-loss-return
    face-frame-sync turn-towards-person` (one restart, no motion).
    Expect: the manager's verify passes; the journal shows
-   `enabled hook: turn_towards_person`; `GET
+   `enabled hook: turn_towards_person 2026-12-07.1`; `GET
    http://reachy-mini.local:8000/api/layers/turn-towards-person/status`
    answers with `"head_mode": "track my face"`, `"daemon_adapter": "pose"`.
-4. Wake the robot with tracking **off**: it wakes, moves and sleeps exactly
+4. Still asleep, motors off: `curl -X POST .../turn-towards-person/enable`
+   must answer 409 ("motors are disabled ...") and nothing moves; status
+   still says "track my face".
+5. Wake the robot with tracking **off**: it wakes, moves and sleeps exactly
    as before; status shows aim 0 and body offset 0 throughout.
 
 **B. Body centring with Pollen's face tracking ("track my face")**
 
-5. Start face tracking (weight 1) with you sitting in front. Expect: head on
+6. Start face tracking (weight 1) with you sitting in front. Expect: head on
    your face, body still (aim within 15° of the front).
-6. Move about 30° to one side and stay. Expect: the head follows at once;
+7. Move about 30° to one side and stay. Expect: the head follows at once;
    about 1 s later the body turns calmly (1.5 s) to face you (Zone A); status
    shows the body offset reaching the aim.
-7. Small moves (under 15°): the body does not move; the head follows.
-8. Move quickly by about 60°: the body starts at once and the head-to-body
+8. Small moves (under 15°): the body does not move; the head follows.
+9. Move quickly by about 60°: the body starts at once and the head-to-body
    twist stays near 40° at most (Zone B), then the body finishes calmly.
-9. Leave the camera's view: after about 2 s the head returns to the front and
+10. Leave the camera's view: after about 2 s the head returns to the front and
    the body follows it back (Zone A); come back: it finds you again.
 
 **C. "Turn towards the person" head mode (route by hand)**
 
-10. `curl -X POST .../turn-towards-person/enable`. Expect: a smooth switch
+11. `curl -X POST .../turn-towards-person/enable`. Expect: a smooth switch
     (0.5 s), head facing your direction, its tilt (pitch) still the app's.
-11. Move by 2-3°: nothing (tolerance 4°). Move by 8-10°: one smooth re-aim.
-12. Watch the status `sightings` and `aim_target_deg` for a minute sitting
+12. Move by 2-3°: nothing (tolerance 4°). Move by 8-10°: one smooth re-aim.
+13. Watch the status `sightings` and `aim_target_deg` for a minute sitting
     still: the aim should not wander. Then try `{"tolerance_deg": 3}` through
     `/settings` and compare; keep the better value.
-13. Leave the view: the robot keeps facing where you were (held).
-14. `/settings {"body_centring": false}`: the body eases back to the app's
+14. Leave the view: the robot keeps facing where you were (held).
+15. `/settings {"body_centring": false}`: the body eases back to the app's
     angle; `true` again: it centres again.
-15. `curl -X POST .../disable`: smooth switch back to Pollen's tracking.
+16. `curl -X POST .../disable`: smooth switch back to Pollen's tracking.
 
 **D. Moves, pauses and sleep while turned**
 
-16. Turned towards you at about 30°, play an emotion and a goto with
+17. Turned towards you at about 30°, play an emotion and a goto with
     "body 0" through the daemon API. Expect: no jump at the start; the move
     plays around your direction; the goto ends with the body facing you.
-17. Pause tracking (weight 0), as the Conversation app does when it speaks:
+18. Pause tracking (weight 0), as the Conversation app does when it speaks:
     the head keeps its direction (no jump to the front, no double turn);
     resume (weight 1): the turn fades back in, mode unchanged.
-18. Go to sleep while turned. Expect: aim and body ease back to the front
+19. Go to sleep while turned. Expect: aim and body ease back to the front
     while the sleep move plays; the robot folds up straight at the usual
     sleep pose; status shows aim 0, offset 0, motors off.
-19. Wake again: nothing is turned.
+20. Wake again: nothing is turned.
 
 **E. With the Conversation app**
 
-20. Install the tool (see "Conversation app tool" below), enable
+21. Install the tool (see "Conversation app tool" below), enable
     `turn_towards_person` and disable `head_tracking` in the profile's
     Tools → Tool access; restart the app.
-21. Say "turn towards me", "follow my face", "stop following me"; check the
+22. Say "turn towards me", "follow my face", "stop following me"; check the
     status route after each (`head_mode`, `tracking`).
-22. Have a conversation with emotions, with the 2026-12-03 recorder on.
+23. Have a conversation with emotions, with the 2026-12-03 recorder on.
     Expect: during emotions the head's yaw stays within about ±10° of you; no
     drop to the front at the end of a turn; the body centres on you; the
     control loop rate is unchanged.
 
 **F. Restart and removal**
 
-23. Restart the daemon (through the manager, motors off): settings return to
+24. Restart the daemon (through the manager, motors off): settings return to
     their defaults (4°, body centring on), mode "track my face".
-24. `manage.sh disable turn-towards-person`: the robot is exactly stock
+25. `manage.sh disable turn-towards-person`: the robot is exactly stock
     again (status route gone).
 
 ## Conversation app tool
@@ -350,7 +377,7 @@ working) and the head mode through the layer's routes. Without the layer,
 replaces the built-in `head_tracking` tool in a profile (the built-in one
 cannot switch back from "turn towards", since tracking is already on).
 
-Installing on the robot (to confirm there, step 20):
+Installing on the robot (to confirm there, step 21):
 
 - The app reads `REACHY_MINI_EXTERNAL_TOOLS_DIRECTORY` once, at import, from
   the process environment or a `.env` found upward from its working folder;
