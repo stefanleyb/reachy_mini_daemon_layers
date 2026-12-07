@@ -238,7 +238,9 @@ class DetectorTest(unittest.TestCase):
     def test_observation_carries_the_capture_time(self) -> None:
         self.media.registry.record(5, 10.0)
         obs = self.process(5, 10.3)
-        self.assertEqual(obs.timestamp, 10.0)
+        # Moved back by the measured camera lag (see CAPTURE_TIME_LAG_S).
+        self.assertAlmostEqual(obs.timestamp, 10.0 - sync.CAPTURE_TIME_LAG_S)
+        self.assertAlmostEqual(sync.CAPTURE_TIME_LAG_S, 0.012)
 
     def test_frame_without_capture_time_is_dropped(self) -> None:
         self.assertIsNone(self.process(6, 10.3))

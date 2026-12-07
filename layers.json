@@ -153,7 +153,7 @@
     },
     {
       "name": "face-frame-sync",
-      "version": "2026-12-02.1",
+      "version": "2026-12-07.1",
       "kind": "permanent correction",
       "path": "/opt/reachy-mini-layers/face-frame-sync",
       "legacy_paths": [
@@ -169,7 +169,7 @@
         "1.15.1"
       ],
       "sha256": {
-        "face_frame_sync.py": "37e62341802641a0fb64b3eb9a024f376752409eb9764c91b33b2b716deac4e4",
+        "face_frame_sync.py": "f5c53f388ba54d0ce6c568022d0d0db39a58a09c61a1aa3277f02a4eb0833f44",
         "verify.py": "5ea7280e595e65d946cc885d63fee769a30f12d70ad4d1c1b2c35a3c6b0bad0d"
       },
       "verifier": {

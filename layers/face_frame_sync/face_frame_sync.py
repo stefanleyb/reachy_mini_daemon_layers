@@ -50,13 +50,24 @@ import time
 from typing import Any, Callable
 
 
-VERSION = "2026-12-02.1"
+VERSION = "2026-12-07.1"
 COMPATIBLE_DAEMON_VERSIONS = ("1.15.1",)
 POSE_HISTORY_S = 3.0
 # A frame can precede the first control tick by a fraction of one 50 Hz period
 # when tracking is enabled. Accept that boundary only.
 BOUNDARY_TOLERANCE_S = 0.05
 MAX_SOURCE_AGE_S = 2.0
+# Camera lag: the camera's timestamp comes about 12 ms AFTER the moment the
+# picture actually shows, so each capture time is moved back by this amount.
+# Where it comes from: on 2026-12-07 a still person sat in front of the robot
+# while its head swung by itself at up to ~150 deg/s (the "sweep" trial of
+# tools/capture_time_tracking_test). Without this correction, every frame
+# placed the person ahead in the turning direction by 1.2-1.4 deg per 100 deg/s
+# of head speed, which is a 12-14 ms timing error; five runs, in normal and dim
+# light alike (so it does not seem to depend on exposure). With it, the drift
+# measured 0.05 deg per 100 deg/s. Measured on one Wireless robot, camera at
+# 1280x720; results in tools/capture_time_tracking_test/RESULTS_2026-12-07.md.
+CAPTURE_TIME_LAG_S = 0.012
 TIMESTAMP_CAPACITY = 128
 # Warn once if this many consecutive frames cannot be matched to a capture time.
 UNMATCHED_WARNING_AFTER = 100
@@ -322,8 +333,9 @@ def _wrap_process_detections(original: Callable[..., Any]) -> Callable[..., Any]
             _note_unmatched(self, False)
             return None
         _note_unmatched(self, True)
+        # The picture shows the scene CAPTURE_TIME_LAG_S before its stamp.
         return original(self, faces, width, height, camera_matrix, distortion,
-                        capture, *args, **kwargs)
+                        capture - CAPTURE_TIME_LAG_S, *args, **kwargs)
 
     return process_detections
 
