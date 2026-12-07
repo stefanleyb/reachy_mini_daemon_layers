@@ -41,6 +41,7 @@ LOCAL_SOURCES = {
     "face-loss-return": ROOT / "layers" / "face_loss_return",
     "face-frame-sync": ROOT / "layers" / "face_frame_sync",
     "turn-towards-person": ROOT / "layers" / "turn_towards_person",
+    "camera-model": ROOT / "layers" / "camera_model",
 }
 
 

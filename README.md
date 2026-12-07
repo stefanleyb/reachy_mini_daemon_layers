@@ -17,6 +17,7 @@ You need both.
 | **face-loss-return** | When the robot loses sight of a face, the head can snap back fast enough to be startling. This caps how quickly it returns. |
 | **movement-diagnostics** | Temporary, read-only. Exposes what the robot is *actually* being told to do internally, so you can measure problems instead of guessing. Not a correction — turn it off when you're done. |
 | **turn-towards-person** | A behaviour, not a fix. While the robot pays attention to someone, its body calmly centres on that person, and apps can ask the head to *turn towards* the person instead of tracking their face, while their own expressions keep playing. Built 2026-12-05, not yet tried on the robot. |
+| **camera-model** | The face tracker misjudges where a face is when it is away from the centre of the picture, so the head aims past the person. This uses the camera settings measured on this robot instead. Reported upstream as [issue #1627](https://github.com/pollen-robotics/reachy_mini/issues/1627). The values are this robot's own: measure yours before using it. |
 | **face-frame-sync** | The face tracker uses each camera frame with the head position from the *wrong* moment, causing overshoot. Proposed upstream as [PR #1396](https://github.com/pollen-robotics/reachy_mini/pull/1396) — if that merges, this layer becomes unnecessary. |
 
 ⚠️ **Check the values against your own robot.** Motors vary between units, so a
@@ -84,6 +85,7 @@ python tests/test_catalog.py          # the catalog itself: hashes, ordering, ve
 python tests/test_body_motor_igain.py
 python tests/test_body_yaw_calibration.py
 python tests/test_face_loss_return.py
+python tests/test_camera_model.py        # with PYTHONPATH at a daemon 1.15.1 source tree
 python tests/test_turn_towards_person.py   # runs on daemon 1.15.1 and Pollen's #1619
 python tests/test_turn_towards_person_tool.py   # the Conversation app tool (needs the app clone)
 ```

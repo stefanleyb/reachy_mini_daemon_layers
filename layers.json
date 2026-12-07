@@ -127,6 +127,31 @@
       }
     },
     {
+      "name": "camera-model",
+      "version": "2026-12-07.1",
+      "kind": "permanent correction",
+      "path": "/opt/reachy-mini-layers/camera-model",
+      "legacy_paths": [],
+      "order": 50,
+      "hook": "camera_model",
+      "required_files": [
+        "camera_model.py",
+        "verify.py",
+        "camera_model.json"
+      ],
+      "compatible_daemon_versions": [
+        "1.15.1"
+      ],
+      "sha256": {
+        "camera_model.py": "f8509380be8a84cc1fb10078cca115ce6fd30fa51b4010c7d0f21f4e4bfc40d3",
+        "verify.py": "dd87461d4fc06f1e301ca193bd5da952a174265e20c6fba45952d109d2d5f24b",
+        "camera_model.json": "bd99d11318ada665d72f121b86fad36d808adf350f8da7616ee827fd9494e43d"
+      },
+      "verifier": {
+        "type": "camera_model"
+      }
+    },
+    {
       "name": "face-frame-sync",
       "version": "2026-12-02.1",
       "kind": "permanent correction",

@@ -1,0 +1,7 @@
+{
+  "comment": "Face-tracking camera model measured on this robot (lens check 2026-12-07, issue pollen-robotics/reachy_mini#1627). Fractions of the frame size, for the Wireless 16:9 stream (1280x720 and its scaled copies). Distortion coefficients stay Pollen's.",
+  "fx_per_width": 0.701875,
+  "fy_per_height": 1.2572222222222222,
+  "cx_per_width": 0.4440625,
+  "cy_per_height": 0.5733333333333334
+}
