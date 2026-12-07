@@ -6,7 +6,7 @@ so we know when it can be switched off. The same list, in a form tools can read,
 
 | Layer | Reported at Pollen | Switch the layer off when |
 |---|---|---|
-| face-frame-sync | PR [#1396](https://github.com/pollen-robotics/reachy_mini/pull/1396) (our fix, now based on #1619) | #1396 or an equivalent fix is in a released daemon |
+| face-frame-sync | PR [#1396](https://github.com/pollen-robotics/reachy_mini/pull/1396) (our fix), merged into main on 2026-12-07 | the first released daemon that contains #1396 is installed |
 | camera-model | Issue [#1627](https://github.com/pollen-robotics/reachy_mini/issues/1627) (with our measured values) | a released daemon fixes the 1280x720 camera model; re-run the lens check first |
 | body-motor-igain | not reported | — |
 | face-loss-return | not reported | — |

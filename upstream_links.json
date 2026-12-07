@@ -7,10 +7,10 @@
         {
           "kind": "pr",
           "number": 1396,
-          "role": "our fix, now based on #1619"
+          "role": "our fix, MERGED into main 2026-12-07 (with the 12 ms correction)"
         }
       ],
-      "retire_when": "#1396 (or an equivalent capture-time fix) is in a released daemon"
+      "retire_when": "the first released daemon containing #1396 is installed (main has it since 2026-12-07)"
     },
     "camera-model": {
       "upstream": [
