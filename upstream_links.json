@@ -1,0 +1,27 @@
+{
+  "schema": 1,
+  "comment": "Links between our layers and what we reported to Pollen Robotics (pollen-robotics/reachy_mini). retire_when says what must happen upstream before the layer can be switched off. Keep in step with UPSTREAM_LINKS.md.",
+  "layers": {
+    "face-frame-sync": {
+      "upstream": [{"kind": "pr", "number": 1396, "role": "our fix, now based on #1619"}],
+      "retire_when": "#1396 (or an equivalent capture-time fix) is in a released daemon"
+    },
+    "camera-model": {
+      "upstream": [{"kind": "issue", "number": 1627, "role": "our report, with our measured values"}],
+      "retire_when": "a released daemon fixes the 1280x720 camera model; re-run the lens check to compare with our values"
+    },
+    "body-motor-igain": {"upstream": [], "retire_when": "not reported upstream"},
+    "face-loss-return": {"upstream": [], "retire_when": "not reported upstream"},
+    "body-yaw-calibration": {"upstream": [], "retire_when": "not reported upstream"},
+    "turn-towards-person": {"upstream": [], "retire_when": "a behaviour, not a fix; built against #1619 as well as 1.15.1"},
+    "movement-diagnostics": {"upstream": [], "retire_when": "temporary diagnostic"}
+  },
+  "reported_without_layer": [
+    {"kind": "issue", "number": 1624, "about": "face matching after a pause (picture position instead of room direction)", "our_fix": "branch fix/face-match-by-room-direction on #1619, not yet a PR; no layer on 1.15.1"},
+    {"kind": "pr", "number": 1622, "about": "simulator: face tracking moves the head", "our_fix": "the PR itself (Mac simulator, not the robot)"},
+    {"kind": "pr", "number": 1623, "about": "simulator: camera works without the 3D window", "our_fix": "the PR itself (Mac simulator, not the robot)"}
+  ],
+  "upstream_work_we_depend_on": [
+    {"kind": "pr", "number": 1619, "about": "Pollen's rate-independent face tracking; #1396 and the #1624 fix build on it"}
+  ]
+}
