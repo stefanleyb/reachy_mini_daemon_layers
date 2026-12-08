@@ -72,6 +72,23 @@ Steps:
    the body turn towards the person, not only the head" (text in
    `ISSUE_DRAFT.md`). Owner adds the video in a comment. Asks whether the
    direction suits them before the PR.
-3. [ ] Plan the PR against Pollen's main (option on the tracking call; which
-   overrides go in it or in separate PRs), owner decides.
+3. [x] PR plan (owner, 2026-12-08):
+   - Base: Pollen's main (c0fa275a64 or newer), in a new worktree
+     `upstream/reachy_mini_body_follow`, branch `feat/face-tracking-follow-with-body`.
+   - Scope: the option `follow_with_body` all the way: SDK
+     `start_head_tracking(weight, follow_with_body=None)` (None keeps the
+     current choice), `SetHeadTrackingCmd` and the REST enable request, the
+     daemon's enable; off by default. The two zones as one settings object
+     (defaults: 15°, 1.5 s, 1.5 s calm turn, 40° / 38°). The body logic as a
+     daemon module (the layer's controller, cleaned for Pollen's style). The
+     body offset added before IK; daemon moves start from the measured body.
+     The slower return to the front after a face loss (40°/s), only while
+     the body follows (safety requirement of the option).
+   - Described, not changed: the body motor's integral gain and the stricter
+     body limit (Pollen's tuning; linked to #1479).
+   - Tests: Pollen's style (pytest, fakes), targeted files only (never the
+     whole suite while the robot is reachable: it plays sounds).
+   - Robot check tomorrow (owner): the PR branch on the robot through the
+     test tool's safe daemon swap; then open as a DRAFT linked from #1637.
+     PR text inspirational, owner reviews first.
 4. [ ] Build, test, PR text (owner reviews), open.
