@@ -1,11 +1,11 @@
-"""Turn towards the person: core logic, and the hook on the real stock methods.
+"""Body catch-up: core logic, and the hook on the real stock methods.
 
 The hook tests drive the daemon's own ``step_head_tracking``,
 ``set_tracking_face``, ``enable_head_tracking`` and
 ``update_target_head_joints_from_ik`` (only the tracker, the kinematics and the
 motors are fakes), on both supported shapes: daemon 1.15.1 and Pollen's #1619.
 
-Run directly: ``python tests/test_turn_towards_person.py``. Without
+Run directly: ``python tests/test_body_catch_up.py``. Without
 ``REACHY_MINI_UPSTREAM_SRC`` it exports both daemon sources from
 ``upstream/reachy_mini`` (tag ``v1.15.1`` and #1619's ``957a6ff27d``) into
 ``tests/.daemon_src/`` and runs the hook tests once for each.
@@ -28,13 +28,13 @@ from unittest import mock
 import numpy as np
 
 ROOT = Path(__file__).resolve().parent.parent
-LAYER = ROOT / "layers" / "turn_towards_person"
+LAYER = ROOT / "layers" / "body_catch_up"
 UPSTREAM_REPO = ROOT.parents[1] / "upstream" / "reachy_mini"
 APP = ROOT.parents[1] / "apps" / "reachy_mini_body_following" / "reachy_mini_body_following"
 DAEMON_REFS = {"1.15.1": "v1.15.1", "pr1619": "957a6ff27d"}
 sys.path.insert(0, str(LAYER))
 
-import ttp_core as core  # noqa: E402
+import bcu_core as core  # noqa: E402
 
 DEG = math.pi / 180.0
 
@@ -245,7 +245,7 @@ class HookTest(unittest.TestCase):
         )
 
     def setUp(self) -> None:
-        import turn_towards_person as layer
+        import body_catch_up as layer
 
         self.layer = importlib.reload(layer)
         self.router = self.APIRouter()
@@ -318,7 +318,7 @@ class HookTest(unittest.TestCase):
     def start_tracking(self, weight: float = 1.0) -> None:
         self.assertTrue(self.b.enable_head_tracking(weight))
 
-    def turn_mode(self) -> None:
+    def client(self) -> object:
         from fastapi import FastAPI
         from fastapi.testclient import TestClient
 
@@ -335,95 +335,50 @@ class HookTest(unittest.TestCase):
         expected = "rpy" if "_tracking_target_rpy" in Path(self.abstract.__file__).read_text() else "pose"
         self.assertEqual(self.layer._ADAPTER["name"], expected)
 
-    def test_track_mode_leaves_the_head_to_pollen_and_centres_the_body(self) -> None:
+    def test_body_catches_up_with_pollens_head(self) -> None:
         self.start_tracking()
         self.b.tracker.person_yaw_deg = 25.0
         self.tick(0.1)
-        state = self.state()
-        self.assertEqual(state.mode, self.layer.TRACK)
-        person = state.estimate.current()
-        self.assertIsNotNone(person)
-        self.assertAlmostEqual(math.degrees(person.azimuth_rad), 25.0, delta=1.0)
-        # The stock face aim is blended in exactly as without the layer.
-        pose, _ = self.last()
-        self.assertIsNotNone(self.b._tracking_aim)
-        self.assertGreater(self.b._tracking_weight, 0.0)
+        self.assertEqual(self.last()[1], 0.0)  # the body waits (Zone A delay)
         self.tick(4.0)
         pose, body = self.last()
-        self.assertAlmostEqual(math.degrees(body), math.degrees(state.aim_rad), delta=0.5)
         self.assertAlmostEqual(math.degrees(body), 25.0, delta=1.5)
         self.assertAlmostEqual(_yaw(pose), 25.0, delta=3.0)  # Pollen's head on the face
 
-    def test_turn_mode_turns_the_apps_pose_and_keeps_its_pitch(self) -> None:
-        client = self.turn_mode()
-        status = client.post(self.layer.ROUTE_PREFIX + "/enable").json()
-        self.assertEqual(status["head_mode"], "turn towards the person")
-        self.assertTrue(self.b._tracking_enabled)
-        self.b.tracker.person_yaw_deg = 30.0
-        self.tick(3.0)
+    def test_the_head_is_pollens_untouched(self) -> None:
+        self.start_tracking()
+        self.b.tracker.person_yaw_deg = 25.0
+        self.tick(4.0)
         pose, _ = self.last()
-        aim = self.state().aim_rad
-        self.assertAlmostEqual(math.degrees(aim), 30.0, delta=1.5)
-        expected = self.layer._rotate_z(self.b.target_head_pose, aim)
-        np.testing.assert_allclose(pose, expected, atol=1e-9)  # turned app pose, no face aim
-        self.assertGreater(self.b._tracking_weight, 0.0)  # stock weight restored after IK
+        self.assertIsNotNone(self.b._tracking_aim)
+        self.assertGreater(self.b._tracking_weight, 0.0)
+        self.assertAlmostEqual(_yaw(pose), _yaw(self.b._tracking_aim), delta=0.5)
 
-    def test_a_pause_passes_the_app_pose_through_and_holds_the_aim(self) -> None:
-        client = self.turn_mode()
-        client.post(self.layer.ROUTE_PREFIX + "/enable")
-        self.b.tracker.person_yaw_deg = 30.0
-        self.tick(3.0)
-        aim = self.state().aim_rad
-        self.b.enable_head_tracking(0.0)  # the Conversation app's pause
-        self.b.tracker.person_yaw_deg = None
-        self.tick(0.04)
-        pose, _ = self.last()
-        np.testing.assert_allclose(pose, self.b.target_head_pose, atol=1e-12)
-        self.assertEqual(self.state().aim_rad, aim)
-        self.b.enable_head_tracking(1.0)  # resume: weight-only, mode kept
-        self.assertEqual(self.state().mode, self.layer.TURN)
-        self.tick(0.1)
-        partial = abs(_yaw(self.last()[0]))
-        self.tick(0.4)
-        self.assertLess(partial, abs(_yaw(self.last()[0])))  # fades back in
-        self.assertAlmostEqual(_yaw(self.last()[0]), math.degrees(aim), delta=0.5)
-
-    def test_a_fresh_stock_enable_selects_track_my_face(self) -> None:
-        client = self.turn_mode()
-        client.post(self.layer.ROUTE_PREFIX + "/enable")
-        self.b.disable_head_tracking()
-        self.b._tracker = self.b.tracker
-        with mock.patch.object(self.abstract, "FaceTracker", lambda *a, **k: self.b.tracker):
-            self.start_tracking()
-        self.assertEqual(self.state().mode, self.layer.TRACK)
-
-    def test_mode_switch_cross_fades(self) -> None:
-        client = self.turn_mode()
+    def test_body_waits_for_the_delay(self) -> None:
         self.start_tracking()
         self.b.tracker.person_yaw_deg = 30.0
+        self.tick(1.2)
+        self.assertEqual(self.last()[1], 0.0)  # 1.5 s by default
         self.tick(3.0)
-        client.post(self.layer.ROUTE_PREFIX + "/enable")
-        yaws = []
-        for _ in range(30):
-            self.tick(0.02)
-            yaws.append(_yaw(self.last()[0]))
-        steps = [abs(b - a) for a, b in zip(yaws, yaws[1:])]
-        self.assertLess(max(steps), 3.0)
+        self.assertGreater(math.degrees(self.last()[1]), 25.0)
 
-    def test_tracking_off_eases_aim_and_body_back_to_the_front(self) -> None:
-        client = self.turn_mode()
-        client.post(self.layer.ROUTE_PREFIX + "/enable")
+    def test_disabled_option_keeps_the_app_body_angle(self) -> None:
+        self.start_tracking()
+        self.client().post(self.layer.ROUTE_PREFIX + "/settings", json={"enabled": False})
+        self.b.tracker.person_yaw_deg = 30.0
+        self.tick(4.0)
+        self.assertEqual(self.last()[1], 0.0)
+
+    def test_tracking_off_eases_the_body_back_to_the_front(self) -> None:
+        self.start_tracking()
         self.b.tracker.person_yaw_deg = 30.0
         self.tick(4.0)
         self.assertGreater(self.state().offset_rad, 25 * DEG)
         self.b.disable_head_tracking()
         self.tick(0.5)
-        self.assertGreater(self.state().aim_rad, 5 * DEG)  # easing, not a jump
-        self.tick(1.2)
-        self.assertEqual(self.state().aim_rad, 0.0)
+        self.assertGreater(self.state().offset_rad, 5 * DEG)  # easing, not a jump
+        self.tick(1.5)
         self.assertEqual(self.state().offset_rad, 0.0)
-        np.testing.assert_allclose(self.last()[0], self.b.target_head_pose, atol=1e-12)
-        self.assertIsNone(self.state().estimate.current())
 
     def test_motors_off_resets_at_once(self) -> None:
         self.start_tracking()
@@ -432,145 +387,6 @@ class HookTest(unittest.TestCase):
         self.b.motor_mode = self.protocol.MotorControlMode.Disabled
         self.tick(0.02)
         self.assertEqual((self.state().aim_rad, self.state().offset_rad), (0.0, 0.0))
-
-    def test_person_lost_returns_to_the_front_in_turn_mode_too(self) -> None:
-        client = self.turn_mode()
-        client.post(self.layer.ROUTE_PREFIX + "/enable")
-        self.b.tracker.person_yaw_deg = 30.0
-        self.tick(3.0)
-        self.assertGreater(math.degrees(self.state().aim_rad), 25.0)
-        self.b.tracker.person_yaw_deg = None
-        self.tick(5.0)
-        self.assertAlmostEqual(self.state().aim_rad, 0.0, places=4)
-        self.assertEqual(self.state().mode, self.layer.TURN)  # the mode stays
-
-    def test_turn_mode_follows_stock_tracking_with_no_tolerance(self) -> None:
-        client = self.turn_mode()
-        client.post(self.layer.ROUTE_PREFIX + "/enable")
-        self.b.tracker.person_yaw_deg = 20.0
-        self.tick(3.0)
-        self.b.tracker.person_yaw_deg = 22.0  # a 2 degree move: followed too
-        self.tick(2.0)
-        self.assertAlmostEqual(math.degrees(self.state().aim_rad), 22.0, delta=0.5)
-        pose, _ = self.last()
-        self.assertAlmostEqual(_yaw(pose), math.degrees(self.state().aim_rad), delta=0.01)
-        # Level: the app's pitch, not the stock tracking pitch towards the face.
-        np.testing.assert_allclose(pose, self.layer._rotate_z(self.b.target_head_pose, self.state().aim_rad), atol=1e-9)
-
-    def test_person_lost_returns_to_the_front_in_track_mode(self) -> None:
-        self.start_tracking()
-        self.b.tracker.person_yaw_deg = 30.0
-        self.tick(3.0)
-        sightings = self.state().sightings
-        self.b.tracker.person_yaw_deg = None
-        self.tick(4.0)
-        self.assertAlmostEqual(self.state().aim_rad, 0.0, places=5)
-        self.assertEqual(self.state().sightings, sightings)  # the reset is not a sighting
-
-    def test_daemon_moves_start_where_the_robot_is_and_play_around_the_aim(self) -> None:
-        client = self.turn_mode()
-        client.post(self.layer.ROUTE_PREFIX + "/enable")
-        self.b.tracker.person_yaw_deg = 30.0
-        self.tick(4.0)
-        head_turn, blend, offset = self.state().applied()
-        present = self.layer._rotate_z(self.b.target_head_pose, head_turn)
-        move = self.abstract.GotoMove(
-            start_head_pose=present, target_head_pose=_pose(),
-            start_antennas=np.zeros(2), target_antennas=None,
-            start_body_yaw=offset, target_body_yaw=0.0, duration=1.0,
-            method=self.abstract.InterpolationTechnique.MIN_JERK,
-        )
-        head0, _, body0 = move.evaluate(0.0)
-        # Re-turned by the layer, the move's first command is the present pose.
-        np.testing.assert_allclose(self.layer._rotate_z(head0, head_turn * blend), present, atol=1e-9)
-        self.assertAlmostEqual(body0 + offset, offset)
-        head1, _, body1 = move.evaluate(1.0)
-        self.assertAlmostEqual(body1 + offset, offset)  # "body at 0" ends on the aim
-
-    def test_settings_route(self) -> None:
-        client = self.turn_mode()
-        status = client.post(
-            self.layer.ROUTE_PREFIX + "/settings", json={"body_centring": False}
-        ).json()
-        self.assertFalse(status["settings"]["body_centring"])
-        self.assertEqual(status["settings"]["body_delay_s"], 1.5)  # owner default
-        status = client.post(self.layer.ROUTE_PREFIX + "/settings", json={"body_delay_s": 2}).json()
-        self.assertEqual(status["settings"]["body_delay_s"], 2.0)
-        self.assertEqual(
-            client.post(self.layer.ROUTE_PREFIX + "/settings", json={"body_delay_s": 9}).status_code, 422
-        )
-        self.assertNotIn("tolerance_deg", status["settings"])  # removed 2026-12-08
-        bad = client.post(self.layer.ROUTE_PREFIX + "/settings", json={"tolerance_deg": 3})
-        self.assertEqual(bad.status_code, 422)
-        self.assertEqual(client.post(self.layer.ROUTE_PREFIX + "/settings", json={"x": 1}).status_code, 422)
-        self.assertEqual(client.get(self.layer.ROUTE_PREFIX + "/status").status_code, 200)
-
-    def test_a_rejected_settings_request_changes_nothing(self) -> None:
-        client = self.turn_mode()
-        route = self.layer.ROUTE_PREFIX + "/settings"
-        before = client.get(self.layer.ROUTE_PREFIX + "/status").json()["settings"]
-        for body in (
-            {"follow_speed": 0.3, "body_centring": "yes"},
-            {"pitch_trim_deg": True},
-            {"follow_speed": "nan"},
-            {"pitch_trim_deg": 5, "x": 1},
-        ):
-            self.assertEqual(client.post(route, json=body).status_code, 422, body)
-        after = client.get(self.layer.ROUTE_PREFIX + "/status").json()["settings"]
-        self.assertEqual(after, before)
-
-    def test_pitch_trim_defaults_to_9_degrees_and_is_live(self) -> None:
-        self.assertAlmostEqual(math.degrees(self.abstract._TRACKING_PITCH_TRIM_RAD), 9.0)
-        client = self.turn_mode()
-        attr = "_tracking_alpha" if self.layer._ADAPTER["name"] == "pose" else "_tracking_p"
-        first = client.get(self.layer.ROUTE_PREFIX + "/status").json()
-        self.assertEqual(first["settings"]["follow_speed"], 0.25)
-        self.assertEqual(getattr(self.b, attr), 0.25)
-        route = self.layer.ROUTE_PREFIX + "/settings"
-        status = client.post(route, json={"pitch_trim_deg": 5, "follow_speed": 0.25}).json()
-        self.assertEqual(status["settings"]["pitch_trim_deg"], 5.0)
-        self.assertEqual(status["settings"]["follow_speed"], 0.25)
-        self.assertAlmostEqual(math.degrees(self.abstract._TRACKING_PITCH_TRIM_RAD), 5.0)
-        attr = "_tracking_alpha" if self.layer._ADAPTER["name"] == "pose" else "_tracking_p"
-        self.assertEqual(getattr(self.b, attr), 0.25)
-        for bad in ({"pitch_trim_deg": 30}, {"follow_speed": 0.9}, {"pitch_trim_deg": 5, "follow_speed": "x"}):
-            self.assertEqual(client.post(route, json=bad).status_code, 422, bad)
-        self.assertAlmostEqual(math.degrees(self.abstract._TRACKING_PITCH_TRIM_RAD), 5.0)
-
-    def test_revert_restores_pollens_pitch_trim(self) -> None:
-        self.layer.revert()
-        self.assertAlmostEqual(math.degrees(self.abstract._TRACKING_PITCH_TRIM_RAD), 15.0)
-        self.layer._apply_to(self.Backend, self.abstract, self.router)
-
-    def _enable_refused(self, reason: str) -> None:
-        client = self.turn_mode()
-        response = client.post(self.layer.ROUTE_PREFIX + "/enable")
-        self.assertEqual(response.status_code, 409)
-        self.assertIn(reason, response.json()["detail"])
-        self.assertFalse(self.b._tracking_enabled)  # the camera tracker never started
-        status = client.get(self.layer.ROUTE_PREFIX + "/status").json()
-        self.assertEqual(status["head_mode"], "track my face")
-
-    def test_enable_refuses_with_motors_disabled(self) -> None:
-        self.b.motor_mode = self.protocol.MotorControlMode.Disabled
-        self._enable_refused("not enabled")
-
-    def test_enable_refuses_with_the_head_folded(self) -> None:
-        self.b.current_head_pose = np.array(
-            [[0.911, 0.004, 0.413, -0.021], [-0.004, 1.0, -0.001, 0.001],
-             [-0.413, -0.001, 0.911, -0.044], [0.0, 0.0, 0.0, 1.0]]
-        )  # Pollen's SLEEP_HEAD_POSE
-        self._enable_refused("not clear of the body")
-
-    def test_enable_refuses_while_the_wake_up_move_runs(self) -> None:
-        self.b._active_move_depth = 1
-        self._enable_refused("move is still running")
-
-    def test_enable_refuses_when_the_motor_mode_cannot_be_read(self) -> None:
-        def broken() -> None:
-            raise RuntimeError("serial")
-        self.b.get_motor_control_mode = broken
-        self._enable_refused("cannot be read")
 
     def test_unreadable_motor_mode_counts_as_motors_off(self) -> None:
         self.start_tracking()
@@ -581,14 +397,53 @@ class HookTest(unittest.TestCase):
             raise RuntimeError("serial")
         self.b.get_motor_control_mode = broken
         self.tick(0.02)
-        self.assertEqual((self.state().aim_rad, self.state().offset_rad), (0.0, 0.0))
+        self.assertEqual(self.state().offset_rad, 0.0)
 
-    def test_body_centring_off_keeps_the_app_body_angle(self) -> None:
+    def test_person_lost_the_body_returns_with_the_head(self) -> None:
         self.start_tracking()
-        self.state().body_centring = False
         self.b.tracker.person_yaw_deg = 30.0
         self.tick(4.0)
-        self.assertEqual(self.last()[1], 0.0)
+        self.b.tracker.person_yaw_deg = None
+        self.tick(6.0)
+        self.assertAlmostEqual(self.state().aim_rad, 0.0, places=3)
+        self.assertAlmostEqual(self.state().offset_rad, 0.0, places=3)
+
+    def test_a_pause_holds_the_body(self) -> None:
+        self.start_tracking()
+        self.b.tracker.person_yaw_deg = 30.0
+        self.tick(4.0)
+        offset = self.state().offset_rad
+        self.b.enable_head_tracking(0.0)  # the Conversation app's pause
+        self.tick(2.0)
+        self.assertAlmostEqual(self.state().offset_rad, offset, places=6)
+
+    def test_daemon_moves_start_where_the_body_is(self) -> None:
+        self.start_tracking()
+        self.b.tracker.person_yaw_deg = 30.0
+        self.tick(4.0)
+        offset = self.state().offset_rad
+        move = self.abstract.GotoMove(
+            start_head_pose=_pose(), target_head_pose=_pose(),
+            start_antennas=np.zeros(2), target_antennas=None,
+            start_body_yaw=offset, target_body_yaw=0.0, duration=1.0,
+            method=self.abstract.InterpolationTechnique.MIN_JERK,
+        )
+        _, _, body0 = move.evaluate(0.0)
+        self.assertAlmostEqual(body0 + offset, offset)  # first command = where the body is
+        _, _, body1 = move.evaluate(1.0)
+        self.assertAlmostEqual(body1 + offset, offset)  # "body at 0" ends facing the person
+
+    def test_settings_route(self) -> None:
+        client = self.client()
+        route = self.layer.ROUTE_PREFIX + "/settings"
+        status = client.get(self.layer.ROUTE_PREFIX + "/status").json()
+        self.assertEqual(status["settings"], {"enabled": True, "body_delay_s": 1.5})
+        status = client.post(route, json={"body_delay_s": 2, "enabled": False}).json()
+        self.assertEqual(status["settings"], {"enabled": False, "body_delay_s": 2.0})
+        for bad in ({"body_delay_s": 9}, {"enabled": "yes", "body_delay_s": 1}, {"x": 1}, {"body_delay_s": True}):
+            self.assertEqual(client.post(route, json=bad).status_code, 422, bad)
+        after = client.get(self.layer.ROUTE_PREFIX + "/status").json()["settings"]
+        self.assertEqual(after, {"enabled": False, "body_delay_s": 2.0})  # rejected requests changed nothing
 
     def test_other_layers_markers_survive(self) -> None:
         sys.path.insert(0, str(ROOT / "layers" / "face_loss_return"))

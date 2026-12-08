@@ -40,7 +40,8 @@ LOCAL_SOURCES = {
     "body-motor-igain": ROOT / "layers" / "body_motor_igain",
     "face-loss-return": ROOT / "layers" / "face_loss_return",
     "face-frame-sync": ROOT / "layers" / "face_frame_sync",
-    "turn-towards-person": ROOT / "layers" / "turn_towards_person",
+    "face-tracking-tuning": ROOT / "layers" / "face_tracking_tuning",
+    "body-catch-up": ROOT / "layers" / "body_catch_up",
     "camera-model": ROOT / "layers" / "camera_model",
 }
 

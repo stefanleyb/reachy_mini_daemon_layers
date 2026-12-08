@@ -1,6 +1,6 @@
 # Body catch-up — Plan
 
-**Status (2026-12-08): planned, not built.** Branch `feat/face-tracking-body-catch-up`.
+**Status (2026-12-08): built and tested offline (2026-12-08.1); robot install next.** Branch `feat/face-tracking-body-catch-up`.
 
 ## What it is
 
@@ -29,9 +29,9 @@ the shelved `turn-towards-person` layer, behaviour unchanged (2026-12-08.6):
 
 ## Steps
 
-1. [ ] Layer manager: `requires` in the catalog; refuse a set that misses a
-   required layer; tests.
-2. [ ] Build from `turn-towards-person` 2026-12-08.6: body parts only.
-3. [ ] Catalog entry (requires the two layers), install and verify.
-4. [ ] Offline tests on 1.15.1 and #1619 (body tests carried over).
+1. [x] Layer manager: `requires` in the catalog; a set that misses a required
+   layer is refused before any change (also disabling a required layer alone).
+2. [x] Built from `turn-towards-person` 2026-12-08.6, body parts only (`bcu_core.py`, `bcu_body_controller.py` copied); order 40.
+3. [x] Catalog entry (requires the two layers); manager install and live `/status` verify.
+4. [x] Offline tests (`tests/test_body_catch_up.py`): 11 core, 13 hook tests on each of 1.15.1 and #1619.
 5. [ ] Robot: same body behaviour as today with "track my face".

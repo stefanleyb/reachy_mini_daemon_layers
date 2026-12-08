@@ -100,30 +100,57 @@
       }
     },
     {
-      "name": "turn-towards-person",
-      "version": "2026-12-08.6",
-      "kind": "permanent behaviour",
-      "path": "/opt/reachy-mini-layers/turn-towards-person",
+      "name": "face-tracking-tuning",
+      "version": "2026-12-08.1",
+      "kind": "permanent correction",
+      "path": "/opt/reachy-mini-layers/face-tracking-tuning",
       "legacy_paths": [],
-      "order": 40,
-      "hook": "turn_towards_person",
+      "order": 35,
+      "hook": "face_tracking_tuning",
       "required_files": [
-        "turn_towards_person.py",
-        "ttp_core.py",
-        "ttp_body_controller.py",
+        "face_tracking_tuning.py",
         "verify.py"
       ],
       "compatible_daemon_versions": [
         "1.15.1"
       ],
       "sha256": {
-        "turn_towards_person.py": "e3720e5d2d1f85a6f1f305857d2553b783c741cf9537962da4cf07ce99b91d96",
-        "ttp_core.py": "c08d70af0ed47c526e2437f4c85ab60afd89a2857da71162796255e7b67c197a",
-        "ttp_body_controller.py": "375ea21546f0213c3aa6c1be08602dfe9b774cd8917443d5a54d5b67165b7d1c",
-        "verify.py": "c45f7f472df24a540eca8ed5db250314ef57d4adb9c5cc9cfb9ef16aa579da6d"
+        "face_tracking_tuning.py": "4b10edc7a478a21f0531b59ad7c290151833d28d26cf6d28aed8328269d61b5a",
+        "verify.py": "926d947aa8697d6ac7f7174d3bc668477989141034f53550f505b5ccf9ed45fd"
       },
       "verifier": {
-        "type": "turn_towards_person"
+        "type": "face_tracking_tuning"
+      }
+    },
+    {
+      "name": "body-catch-up",
+      "version": "2026-12-08.1",
+      "kind": "permanent behaviour",
+      "path": "/opt/reachy-mini-layers/body-catch-up",
+      "legacy_paths": [],
+      "order": 40,
+      "hook": "body_catch_up",
+      "required_files": [
+        "body_catch_up.py",
+        "bcu_core.py",
+        "bcu_body_controller.py",
+        "verify.py"
+      ],
+      "compatible_daemon_versions": [
+        "1.15.1"
+      ],
+      "sha256": {
+        "body_catch_up.py": "a3041be1b675cdfe599d2f7215617e1534a82667ea1a3d681cdde5189d24d1ab",
+        "bcu_core.py": "50a1ef62d3c6b53e5af1cb642e7d71593cf29a3bf060be02a3f6ff7d6474ff6c",
+        "bcu_body_controller.py": "375ea21546f0213c3aa6c1be08602dfe9b774cd8917443d5a54d5b67165b7d1c",
+        "verify.py": "0fd55eea2b722ab2310ae5949c61bcf134ce41b723218210822429334117c46e"
+      },
+      "requires": [
+        "body-motor-igain",
+        "face-loss-return"
+      ],
+      "verifier": {
+        "type": "body_catch_up"
       }
     },
     {

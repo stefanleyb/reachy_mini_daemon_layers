@@ -1,6 +1,6 @@
 # Face tracking tuning — Plan
 
-**Status (2026-12-08): planned, not built.** Branch `feat/face-tracking-body-catch-up`.
+**Status (2026-12-08): built and tested offline (2026-12-08.1); robot install next.** Branch `feat/face-tracking-body-catch-up`.
 
 ## What it is
 
@@ -27,7 +27,7 @@ Expect heavy refactoring here at the release.
 
 ## Steps
 
-1. [ ] Build from `turn-towards-person` 2026-12-08.6 (same code, same tests).
-2. [ ] Catalog entry, layer-manager install and verify (live `/status` version).
-3. [ ] Offline tests on 1.15.1 and #1619.
+1. [x] Built from `turn-towards-person` 2026-12-08.6 (same code); order 35.
+2. [x] Catalog entry; layer manager installs it and verifies the live `/status` version.
+3. [x] Offline tests on 1.15.1 and #1619 (`tests/test_face_tracking_tuning.py`, 4 each, incl. running with body-catch-up).
 4. [ ] Robot: enabled, "track my face" looks exactly as today (9°, 0.25).
