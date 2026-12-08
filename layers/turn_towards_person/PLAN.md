@@ -1,12 +1,65 @@
 # Turn Towards the Person — Design
 
-**Status (2026-12-05): built and tested offline, not yet tried on the robot.**
+**Status (2026-12-08): version 2026-12-08.5 enabled on the robot (daemon 1.15.1).**
+Robot session 2026-12-08 reworked the design with the owner: see "Current
+design and plan (2026-12-08)" just below, which supersedes the older sections
+where they differ (tolerance, re-aim, holding on loss).
 Code: `turn_towards_person.py` (daemon hook and routes), `ttp_core.py` (senses,
-estimate, aim, body centring), `ttp_body_controller.py` (the accepted Zone A /
-Zone B controller, copied verbatim), `verify.py`. Tests:
+estimate, aim, body centring), `ttp_body_controller.py` (Zone A / Zone B
+controller; the layer is now the reference, owner 2026-12-08), `verify.py`. Tests:
 `tests/test_turn_towards_person.py`, on the real stock methods of daemon 1.15.1
 and of Pollen's #1619. Conversation app tool: `conversation_app/turn_towards_person.py`
 (see "Conversation app tool"). Robot tests, in order: see "Tests".
+
+## Current design and plan (2026-12-08)
+
+Working rule (owner): update this plan first, then build, then update the
+status here and add what testing reveals.
+
+### Design now (owner decisions, robot session 2026-12-08)
+
+- **Both head modes are Pollen's face tracking.** "Track my face" is stock.
+  "Turn towards the person" uses the horizontal part of stock tracking's own
+  head aim only (same detection, face selection, smoothing, speed and
+  face-loss return); the head stays level (the app's pitch). No tolerance, no
+  separate re-aim, no holding after a loss: removed as not part of face
+  tracking. Rule: never add head behaviour that face tracking does not have;
+  share its code.
+- **Settings, live through `/settings`:** `pitch_trim_deg` (default 9°; Pollen
+  15°, removed upstream in #1611), `follow_speed` (default 0.25; Pollen 0.15),
+  `body_delay_s` (default 1 s), `body_centring`. `tolerance_deg` removed.
+- **Body (face tracking):** follows the head's aim with Zone A / Zone B. Zone A
+  now waits while the head is already coming back towards the body (3° margin).
+- **Use:** turn-towards only when the app asks (for example while replying);
+  "track my face" is the default after every restart.
+
+### Status
+
+| Item | Status |
+|---|---|
+| Safety fixes (wake gate, quiet restarts, live verify) | done, confirmed on the robot 2026-12-08 |
+| Gaze 9° + speed 0.25 as defaults | done (2026-12-08.2), owner approved on the robot |
+| Turn-towards = stock tracking, horizontal only; return to front on loss | done (2026-12-08.4), tried on the robot: responsive; loses a standing/close person often (level head + Pollen's "near the last face" check), accepted by the owner |
+| Body: no turn towards a side the head is leaving | built offline (2026-12-08.5), deployed; **to test on the robot** (quick back-and-forth to one side) |
+| Body delay adjustable live | built (2026-12-08.5), deployed; **to try on the robot** (1 s, 1.5 s, 2 s) |
+| A single stray sighting moves the body | owner: not an issue; no change |
+
+### Open items (to investigate, nothing built yet)
+
+1. **Head tilts at the far sides** (owner observation 2026-12-08, track my
+   face): far to one side the head tilts instead of turning. Not diagnosed yet.
+   First step: record head roll and head-to-body yaw near the sides (status
+   has no roll yet: add it to a recording), and read what stock tracking and
+   the kinematics do there (face roll in the aim, head-to-body yaw limit,
+   Pollen's 65° automatic body turn). Then propose.
+2. **Head drifts outwards when the body starts turning** (owner observation
+   2026-12-08): the body should turn under a head that stays on the person.
+   First step: record that moment at a high rate.
+3. **Talk to Pollen about the body turn** (owner wish 2026-12-08): after items
+   above and the robot checks, a short video, then an issue (not a PR) asking
+   if they want it in face tracking; mention the I-gain dependency.
+4. **Pollen release adaptation:** `pitch_trim_deg` must go (the constant no
+   longer exists in main), camera-model retires, re-check every hook.
 
 Decisions taken while building (2026-12-05):
 
@@ -200,9 +253,9 @@ The body **centres on the aim**, then lets apps and animations move it:
 
 | Choice | Decision |
 |---|---|
-| Tolerance before re-aiming | configurable, default 4° (owner, 2026-12-05: 6° felt large; 3 or 4). Below about 3° the detector's 1-2° jitter may cause needless re-aims: try 3° on the robot |
-| Re-aim speed | minimum-jerk, 0.4 s + angle / 180°/s, to be tried (2026-12-04) |
-| Person lost | hold the last direction; no ease to front (2026-12-04) |
+| Tolerance before re-aiming | **removed 2026-12-08 (owner)**; was: configurable, default 4° (owner, 2026-12-05: 6° felt large; 3 or 4). Below about 3° the detector's 1-2° jitter may cause needless re-aims: try 3° on the robot |
+| Re-aim speed | **removed 2026-12-08**: the head follows stock tracking's own easing (follow speed 0.25) |
+| Person lost | **2026-12-08: return to the front like face tracking** (was: hold the last direction) |
 | Pitch | app only; no "keep in view" correction for now (2026-12-04) |
 | Structure | one layer: shared core (senses, estimate, aim, body) under both head modes; body-centring setting, on by default (2026-12-05) |
 | Body | centres on the aim with the accepted Zone A / Zone B, unchanged; animations add on top; also with stock tracking; Pollen's 65° turn as safety net (2026-12-05) |
