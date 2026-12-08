@@ -418,15 +418,16 @@ class HookTest(unittest.TestCase):
         self.tick(0.02)
         self.assertEqual((self.state().aim_rad, self.state().offset_rad), (0.0, 0.0))
 
-    def test_person_lost_holds_in_turn_mode(self) -> None:
+    def test_person_lost_returns_to_the_front_in_turn_mode_too(self) -> None:
         client = self.turn_mode()
         client.post(self.layer.ROUTE_PREFIX + "/enable")
         self.b.tracker.person_yaw_deg = 30.0
         self.tick(3.0)
-        aim = self.state().aim_rad
+        self.assertGreater(math.degrees(self.state().aim_rad), 25.0)
         self.b.tracker.person_yaw_deg = None
-        self.tick(4.0)
-        self.assertEqual(self.state().aim_rad, aim)
+        self.tick(5.0)
+        self.assertAlmostEqual(self.state().aim_rad, 0.0, places=4)
+        self.assertEqual(self.state().mode, self.layer.TURN)  # the mode stays
 
     def test_turn_mode_follows_stock_tracking_with_no_tolerance(self) -> None:
         client = self.turn_mode()
@@ -440,24 +441,6 @@ class HookTest(unittest.TestCase):
         self.assertAlmostEqual(_yaw(pose), math.degrees(self.state().aim_rad), delta=0.01)
         # Level: the app's pitch, not the stock tracking pitch towards the face.
         np.testing.assert_allclose(pose, self.layer._rotate_z(self.b.target_head_pose, self.state().aim_rad), atol=1e-9)
-
-    def test_turn_mode_resumes_from_where_it_held_after_a_loss(self) -> None:
-        client = self.turn_mode()
-        client.post(self.layer.ROUTE_PREFIX + "/enable")
-        self.b.tracker.person_yaw_deg = 30.0
-        self.tick(3.0)
-        held = self.state().aim_rad
-        self.b.tracker.person_yaw_deg = None
-        self.tick(5.0)
-        self.assertAlmostEqual(self.state().aim_rad, held, places=6)
-        self.b.tracker.person_yaw_deg = 32.0  # back, near where they left
-        yaws = []
-        for _ in range(40):
-            self.tick(0.02)
-            yaws.append(math.degrees(self.state().aim_rad))
-        self.assertLess(max(abs(b - a) for a, b in zip(yaws, yaws[1:])), 2.0)  # no jump via the front
-        self.assertGreater(min(yaws), 25.0)
-        self.assertAlmostEqual(yaws[-1], 32.0, delta=1.0)
 
     def test_person_lost_returns_to_the_front_in_track_mode(self) -> None:
         self.start_tracking()

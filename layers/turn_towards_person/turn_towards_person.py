@@ -53,7 +53,7 @@ from ttp_core import (
     min_jerk,
 )
 
-VERSION = "2026-12-08.3"
+VERSION = "2026-12-08.4"
 # How far below the face stock tracking aims the head. Pollen's 15 degrees was
 # tuned by feel with the overstated 720p lens model (#1627), which made it about
 # 9 degrees in reality; with the measured lens (camera-model layer) it became a
@@ -239,28 +239,6 @@ def _stock_aim_yaw(backend: Any, adapter: str) -> float | None:
     return math.atan2(float(aim[1, 0]), float(aim[0, 0]))
 
 
-def _pin_stock_aim_yaw(backend: Any, adapter: str, yaw: float) -> None:
-    """Keep the stock head aim at ``yaw`` (horizontally) while the person is lost.
-
-    In "turn towards the person" the robot keeps facing where the person was;
-    holding the stock aim there too means tracking resumes from that direction
-    when the face comes back, instead of from the front.
-    """
-    if adapter == "rpy":
-        rpy = getattr(backend, "_tracking_aim_rpy", None)
-        if rpy is not None:
-            backend._tracking_aim_rpy = (rpy[0], rpy[1], yaw)
-            pose = getattr(backend, "_tracking_aim", None)
-            if pose is not None:
-                current = math.atan2(float(pose[1, 0]), float(pose[0, 0]))
-                backend._tracking_aim = _rotate_z(np.asarray(pose), yaw - current)
-        return
-    pose = getattr(backend, "_tracking_aim", None)
-    if pose is not None:
-        current = math.atan2(float(pose[1, 0]), float(pose[0, 0]))
-        backend._tracking_aim = _rotate_z(np.asarray(pose), yaw - current)
-
-
 def _motors_on(backend: Any) -> bool:
     try:
         mode = backend.get_motor_control_mode()
@@ -363,21 +341,20 @@ def _tick(backend: Any, state: _LayerState, now: float) -> bool:
             state.sightings += 1
         state.prev_face_seen = seen
 
-        # 2-3. Aim: the horizontal direction of Pollen's own head aim, so the
-        # turn is exactly as fast and precise as face tracking (owner,
-        # 2026-12-08): no tolerance, no separate re-aim. Held while paused, and
-        # in "turn towards the person" also while the person is lost.
-        hold_lost = state.mode == TURN and loss_return
+        # 2-3. Aim: the horizontal direction of Pollen's own head aim, so both
+        # head modes are stock face tracking: same detection, face selection,
+        # smoothing, speed and face-loss return to the front (owner,
+        # 2026-12-08). "Turn towards the person" only keeps its horizontal
+        # part. Held while an app pauses tracking.
         if not tracking:
             state.estimate.clear()
             state.aim.release(now)
         elif state.paused:
             pass
-        elif hold_lost:
-            with backend._tracking_lock:
-                _pin_stock_aim_yaw(backend, state.adapter, state.aim.value(now))
         elif stock_yaw is not None:
             state.aim.follow(stock_yaw)
+        # No stock aim (none yet, or #1619 cleared it once back at the front):
+        # hold, so nothing jumps.
         state.aim_rad = state.aim.value(now)
 
         # 4. Body: centred on the aim while tracking, eased back to 0 otherwise.
