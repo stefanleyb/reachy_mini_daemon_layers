@@ -100,6 +100,7 @@ feel calmer or late; Zone B (beyond 40°) still acts at once whatever the delay.
    31° at 120° / 18° up (computed, matches the robot). Proposed fix (owner to
    decide): "turn, then look up" orientation (yaw then pitch, no roll), as a
    small separate layer on 1.15.1, and an issue to Pollen.
+   **Owner decision (2026-12-08): leave it; no layer, no issue.** Closed.
    First step: record head roll and head-to-body yaw near the sides (status
    has no roll yet: add it to a recording), and read what stock tracking and
    the kinematics do there (face roll in the aim, head-to-body yaw limit,
