@@ -55,7 +55,7 @@ from ttp_core import (
     min_jerk,
 )
 
-VERSION = "2026-12-08.1"
+VERSION = "2026-12-08.2"
 # How far below the face stock tracking aims the head. Pollen's 15 degrees was
 # tuned by feel with the overstated 720p lens model (#1627), which made it about
 # 9 degrees in reality; with the measured lens (camera-model layer) it became a
@@ -63,8 +63,10 @@ VERSION = "2026-12-08.1"
 DEFAULT_PITCH_TRIM_DEG = 9.0
 MIN_PITCH_TRIM_DEG, MAX_PITCH_TRIM_DEG = 0.0, 20.0
 # Stock tracking's per-tick easing of the head towards the face (1.15.1:
-# _tracking_alpha, #1619: _tracking_p, both 0.15). Adjustable live; None keeps
-# the daemon's value.
+# _tracking_alpha, #1619: _tracking_p, both 0.15). With the measured lens the
+# head no longer over-turns by about 35 %, which felt less lively; the owner
+# chose 0.25 on the robot (2026-12-08). Adjustable live.
+DEFAULT_FOLLOW_SPEED = 0.25
 MIN_FOLLOW_SPEED, MAX_FOLLOW_SPEED = 0.05, 0.5
 _FOLLOW_ATTR = {"pose": "_tracking_alpha", "rpy": "_tracking_p"}
 _MARKER = "__turn_towards_person__"
@@ -199,6 +201,10 @@ def _ensure_state(backend: Any) -> _LayerState:
             state = _state_of(backend)
             if state is None:
                 state = _LayerState(_ADAPTER.get("name", "unknown"))
+                attr = _FOLLOW_ATTR.get(state.adapter)
+                if attr is not None and hasattr(backend, attr):
+                    setattr(backend, attr, DEFAULT_FOLLOW_SPEED)
+                    state.follow_speed = DEFAULT_FOLLOW_SPEED
                 setattr(backend, _STATE_ATTRIBUTE, state)
                 _ACTIVE["state"] = state
     return state

@@ -489,6 +489,10 @@ class HookTest(unittest.TestCase):
     def test_pitch_trim_defaults_to_9_degrees_and_is_live(self) -> None:
         self.assertAlmostEqual(math.degrees(self.abstract._TRACKING_PITCH_TRIM_RAD), 9.0)
         client = self.turn_mode()
+        attr = "_tracking_alpha" if self.layer._ADAPTER["name"] == "pose" else "_tracking_p"
+        first = client.get(self.layer.ROUTE_PREFIX + "/status").json()
+        self.assertEqual(first["settings"]["follow_speed"], 0.25)
+        self.assertEqual(getattr(self.b, attr), 0.25)
         route = self.layer.ROUTE_PREFIX + "/settings"
         status = client.post(route, json={"pitch_trim_deg": 5, "follow_speed": 0.25}).json()
         self.assertEqual(status["settings"]["pitch_trim_deg"], 5.0)
