@@ -1,6 +1,6 @@
 # Body catch-up — Plan
 
-**Status (2026-12-08): built and tested offline (2026-12-08.1); robot install next.** Branch `feat/face-tracking-body-catch-up`.
+**Status (2026-12-08): 2026-12-08.1 enabled on the robot and owner-approved (2026-12-08).** Branch `feat/face-tracking-body-catch-up`.
 
 ## What it is
 
@@ -34,7 +34,7 @@ the shelved `turn-towards-person` layer, behaviour unchanged (2026-12-08.6):
 2. [x] Built from `turn-towards-person` 2026-12-08.6, body parts only (`bcu_core.py`, `bcu_body_controller.py` copied); order 40.
 3. [x] Catalog entry (requires the two layers); manager install and live `/status` verify.
 4. [x] Offline tests (`tests/test_body_catch_up.py`): 11 core, 13 hook tests on each of 1.15.1 and #1619.
-5. [ ] Robot: same body behaviour as today with "track my face".
+5. [x] Robot: same body behaviour as today with "track my face". Done 2026-12-08: owner "very good"; 3 min recorded, 0 errors.
 
 ## Proposal to Pollen (later; owner, 2026-12-08)
 
