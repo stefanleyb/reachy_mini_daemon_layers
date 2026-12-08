@@ -48,7 +48,7 @@
       "kind": "issue",
       "number": 1624,
       "about": "face matching after a pause (picture position instead of room direction)",
-      "our_fix": "PR #1629 (room-direction matching, built on #1396); no layer on 1.15.1"
+      "our_fix": "the reset on pause in #1396 (merged into main 2026-12-07); no layer on 1.15.1"
     },
     {
       "kind": "pr",
@@ -65,7 +65,7 @@
     {
       "kind": "pr",
       "number": 1629,
-      "about": "fix for #1624: match faces by room direction",
+      "about": "draft (2026-12-08): match faces by room direction while tracking; keeps the reset on pause; prepares multi-person following",
       "our_fix": "the PR itself"
     }
   ],

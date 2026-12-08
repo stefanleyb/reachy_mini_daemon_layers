@@ -16,7 +16,7 @@ so we know when it can be switched off. The same list, in a form tools can read,
 
 Reported, but with no layer on the robot:
 
-- Issue [#1624](https://github.com/pollen-robotics/reachy_mini/issues/1624): faces matched by picture position after a pause. Our fix is PR [#1629](https://github.com/pollen-robotics/reachy_mini/pull/1629), built on #1396.
+- Issue [#1624](https://github.com/pollen-robotics/reachy_mini/issues/1624): faces matched by picture position after a pause. Fixed in main by the reset on pause in #1396 (issue left open, owner 2026-12-08). PR [#1629](https://github.com/pollen-robotics/reachy_mini/pull/1629) is now a draft (2026-12-08): room-direction matching while tracking only, keeps the reset; prepares multi-person following.
 - PRs [#1622](https://github.com/pollen-robotics/reachy_mini/pull/1622) and [#1623](https://github.com/pollen-robotics/reachy_mini/pull/1623): simulator fixes, on the Mac only.
 
 Pollen work we build on: PR [#1619](https://github.com/pollen-robotics/reachy_mini/pull/1619) (rate-independent face tracking).
