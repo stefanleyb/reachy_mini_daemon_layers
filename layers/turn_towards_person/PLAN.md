@@ -89,7 +89,17 @@ feel calmer or late; Zone B (beyond 40°) still acts at once whatever the delay.
    record the commanded and the measured head roll, head yaw and body yaw at
    10 Hz while the owner moves far to each side and stays; tells whether the
    tilt is commanded (by tracking) or happens in the motors, and whether it
-   goes away once the body has caught up. Not diagnosed yet.
+   goes away once the body has caught up.
+   **Diagnosed (2026-12-08, recording 18:5x, 10 Hz):** the tilt is
+   *commanded*: forward kinematics of the commanded joints gives the same roll
+   as measured (within a few degrees). It does **not** go away when the body
+   catches up (body and head aligned at -101°, roll still 30-35°). Cause:
+   Pollen's `look_at_world_pose` (1.15.1 and current main) uses the shortest
+   rotation from straight ahead to the face direction; far to the side and
+   looking up, that rotation tilts the head: roll ~ 12° at 100° yaw / 10° up,
+   31° at 120° / 18° up (computed, matches the robot). Proposed fix (owner to
+   decide): "turn, then look up" orientation (yaw then pitch, no roll), as a
+   small separate layer on 1.15.1, and an issue to Pollen.
    First step: record head roll and head-to-body yaw near the sides (status
    has no roll yet: add it to a recording), and read what stock tracking and
    the kinematics do there (face roll in the aim, head-to-body yaw limit,
