@@ -35,3 +35,15 @@ the shelved `turn-towards-person` layer, behaviour unchanged (2026-12-08.6):
 3. [x] Catalog entry (requires the two layers); manager install and live `/status` verify.
 4. [x] Offline tests (`tests/test_body_catch_up.py`): 11 core, 13 hook tests on each of 1.15.1 and #1619.
 5. [ ] Robot: same body behaviour as today with "track my face".
+
+## Proposal to Pollen (later; owner, 2026-12-08)
+
+Today the option is a layer setting (`enabled`, on by default), because the
+face-tracking call belongs to Pollen's SDK, message format and daemon. The
+clean form is an option of the call itself, carried through all three, e.g.
+`start_head_tracking(weight, follow_with_body=True)`. Proposal = an issue (not
+a PR) with a short video (tracking with the body off, then on), how it works,
+and the two requirements: the integral gain on the body motor (otherwise it
+stops 2-8° short; ±120° clamp) and the slow return to the front after a face
+loss (otherwise a collision risk with the body following). Owner reviews any
+text before it is posted.
