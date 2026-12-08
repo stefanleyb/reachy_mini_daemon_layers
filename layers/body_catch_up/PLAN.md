@@ -65,10 +65,13 @@ Owner's message, to carry in the texts:
 - Why in the daemon and not in an app: (to argue in the issue).
 
 Steps:
-1. [ ] Search for an existing Pollen issue; read Pollen's current body-yaw and
-   tracking code (main) for the facts the texts rely on.
-2. [ ] Draft the issue (problem first, why the daemon, the video), owner
-   reviews, owner attaches the video, post.
+1. [x] No existing issue asks for this; related: #1479 (body motor limit cycle
+   with P=200, I=0). Facts: automatic body yaw at 65° (`max_relative_yaw`),
+   body motor P=200/I=0/D=0 in `hardware_config.yaml`.
+2. [x] Issue posted 2026-12-08 (owner-reviewed): **#1637** "Face tracking: let
+   the body turn towards the person, not only the head" (text in
+   `ISSUE_DRAFT.md`). Owner adds the video in a comment. Asks whether the
+   direction suits them before the PR.
 3. [ ] Plan the PR against Pollen's main (option on the tracking call; which
    overrides go in it or in separate PRs), owner decides.
 4. [ ] Build, test, PR text (owner reviews), open.
