@@ -91,4 +91,11 @@ Steps:
    - Robot check tomorrow (owner): the PR branch on the robot through the
      test tool's safe daemon swap; then open as a DRAFT linked from #1637.
      PR text inspirational, owner reviews first.
-4. [ ] Build, test, PR text (owner reviews), open.
+4. [~] Built offline 2026-12-08: worktree `upstream/reachy_mini_body_follow`,
+   branch `feat/face-tracking-follow-with-body` (19fd065b68 on Pollen main
+   c0fa275a64, local only): `body_follow.py` (compact port of the layer's
+   logic), option through SDK, protocol, commands, REST; offset before IK;
+   goto start; 40°/s loss return while following. 11 new tests, 61 passed
+   with the tracking suites; ruff/mypy clean. PR text: `PR_DRAFT.md`.
+   **Next (tomorrow, owner):** robot check through the A/B tool's safe daemon
+   swap, add results, owner reviews the text, push, open as DRAFT.
