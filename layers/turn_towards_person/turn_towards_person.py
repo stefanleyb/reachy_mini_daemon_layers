@@ -46,8 +46,6 @@ from fastapi import HTTPException, Request
 
 from ttp_core import (
     CAMERA_PRECISION_DEG,
-    MAX_TOLERANCE_DEG,
-    MIN_TOLERANCE_DEG,
     Aim,
     BodyCentring,
     Observation,
@@ -55,7 +53,7 @@ from ttp_core import (
     min_jerk,
 )
 
-VERSION = "2026-12-08.2"
+VERSION = "2026-12-08.3"
 # How far below the face stock tracking aims the head. Pollen's 15 degrees was
 # tuned by feel with the overstated 720p lens model (#1627), which made it about
 # 9 degrees in reality; with the measured lens (camera-model layer) it became a
@@ -144,14 +142,6 @@ class _LayerState:
         self.blend = 0.0  # eased mode_blend
         self.offset_rad = 0.0
 
-    def set_tolerance_deg(self, value: float) -> None:
-        value = float(value)
-        if not MIN_TOLERANCE_DEG <= value <= MAX_TOLERANCE_DEG:
-            raise ValueError(
-                f"tolerance_deg must be within {MIN_TOLERANCE_DEG}-{MAX_TOLERANCE_DEG}"
-            )
-        self.aim.tolerance_rad = math.radians(value)
-
     def applied(self) -> tuple[float, float, float]:
         with self.lock:
             return self.head_turn_rad, self.blend, self.offset_rad
@@ -168,7 +158,6 @@ class _LayerState:
                 "paused": self.paused,
                 "motors_on": self.motors_on,
                 "settings": {
-                    "tolerance_deg": round(math.degrees(self.aim.tolerance_rad), 3),
                     "body_centring": self.body_centring,
                     "pitch_trim_deg": pitch_trim_deg(),
                     "follow_speed": self.follow_speed,
@@ -235,6 +224,43 @@ def _target_azimuth(backend: Any, adapter: str) -> float | None:
     return math.atan2(float(target[1, 0]), float(target[0, 0]))
 
 
+def _stock_aim_yaw(backend: Any, adapter: str) -> float | None:
+    """The horizontal direction of stock tracking's head aim, or None.
+
+    This is where Pollen's face tracking is turning the head right now: the
+    detection, its smoothing and the follow speed are all stock.
+    """
+    if adapter == "rpy":
+        rpy = getattr(backend, "_tracking_aim_rpy", None)
+        return None if rpy is None else float(rpy[2])
+    aim = getattr(backend, "_tracking_aim", None)
+    if aim is None:
+        return None
+    return math.atan2(float(aim[1, 0]), float(aim[0, 0]))
+
+
+def _pin_stock_aim_yaw(backend: Any, adapter: str, yaw: float) -> None:
+    """Keep the stock head aim at ``yaw`` (horizontally) while the person is lost.
+
+    In "turn towards the person" the robot keeps facing where the person was;
+    holding the stock aim there too means tracking resumes from that direction
+    when the face comes back, instead of from the front.
+    """
+    if adapter == "rpy":
+        rpy = getattr(backend, "_tracking_aim_rpy", None)
+        if rpy is not None:
+            backend._tracking_aim_rpy = (rpy[0], rpy[1], yaw)
+            pose = getattr(backend, "_tracking_aim", None)
+            if pose is not None:
+                current = math.atan2(float(pose[1, 0]), float(pose[0, 0]))
+                backend._tracking_aim = _rotate_z(np.asarray(pose), yaw - current)
+        return
+    pose = getattr(backend, "_tracking_aim", None)
+    if pose is not None:
+        current = math.atan2(float(pose[1, 0]), float(pose[0, 0]))
+        backend._tracking_aim = _rotate_z(np.asarray(pose), yaw - current)
+
+
 def _motors_on(backend: Any) -> bool:
     try:
         mode = backend.get_motor_control_mode()
@@ -299,6 +325,7 @@ def _tick(backend: Any, state: _LayerState, now: float) -> bool:
         seen = getattr(backend, "_last_face_seen", None)
         timeout = float(getattr(backend, "_tracking_lost_timeout", 2.0))
         azimuth = _target_azimuth(backend, state.adapter)
+        stock_yaw = _stock_aim_yaw(backend, state.adapter)
     loss_return = tracking and seen is not None and now - float(seen) >= timeout
 
     with state.lock:
@@ -336,20 +363,21 @@ def _tick(backend: Any, state: _LayerState, now: float) -> bool:
             state.sightings += 1
         state.prev_face_seen = seen
 
-        # 2-3. Estimate and aim.
+        # 2-3. Aim: the horizontal direction of Pollen's own head aim, so the
+        # turn is exactly as fast and precise as face tracking (owner,
+        # 2026-12-08): no tolerance, no separate re-aim. Held while paused, and
+        # in "turn towards the person" also while the person is lost.
+        hold_lost = state.mode == TURN and loss_return
         if not tracking:
             state.estimate.clear()
             state.aim.release(now)
-        elif state.mode == TRACK and loss_return:
-            # Pollen's head gives the person up and returns to the front; the
-            # body follows it, and the old sighting must not pull it back once
-            # the stock tracker has cleared its target (#1619).
-            state.estimate.clear()
-            state.aim.consider(now, 0.0)
-        elif not state.paused:
-            person = state.estimate.current()
-            if person is not None:
-                state.aim.consider(now, person.azimuth_rad)
+        elif state.paused:
+            pass
+        elif hold_lost:
+            with backend._tracking_lock:
+                _pin_stock_aim_yaw(backend, state.adapter, state.aim.value(now))
+        elif stock_yaw is not None:
+            state.aim.follow(stock_yaw)
         state.aim_rad = state.aim.value(now)
 
         # 4. Body: centred on the aim while tracking, eased back to 0 otherwise.
@@ -532,7 +560,7 @@ def _add_routes(router: Any) -> None:
             body = await request.json()
         except Exception:  # noqa: BLE001
             body = None
-        allowed = {"tolerance_deg", "body_centring", "pitch_trim_deg", "follow_speed"}
+        allowed = {"body_centring", "pitch_trim_deg", "follow_speed"}
         if not isinstance(body, dict) or not set(body) <= allowed:
             raise HTTPException(
                 status_code=422,
@@ -551,21 +579,9 @@ def _add_routes(router: Any) -> None:
         trim = number("pitch_trim_deg", MIN_PITCH_TRIM_DEG, MAX_PITCH_TRIM_DEG) if "pitch_trim_deg" in body else None
         speed = number("follow_speed", MIN_FOLLOW_SPEED, MAX_FOLLOW_SPEED) if "follow_speed" in body else None
         # Validate the whole request first: a rejected request changes nothing.
-        tolerance = body.get("tolerance_deg")
-        if "tolerance_deg" in body:
-            if isinstance(tolerance, bool) or not isinstance(tolerance, (int, float)):
-                raise HTTPException(status_code=422, detail="tolerance_deg must be a number")
-            tolerance = float(tolerance)
-            if not MIN_TOLERANCE_DEG <= tolerance <= MAX_TOLERANCE_DEG:
-                raise HTTPException(
-                    status_code=422,
-                    detail=f"tolerance_deg must be within {MIN_TOLERANCE_DEG}-{MAX_TOLERANCE_DEG}",
-                )
         if "body_centring" in body and not isinstance(body["body_centring"], bool):
             raise HTTPException(status_code=422, detail="body_centring must be true or false")
         with state.lock:
-            if "tolerance_deg" in body:
-                state.set_tolerance_deg(tolerance)
             if "body_centring" in body:
                 state.body_centring = body["body_centring"]
             if speed is not None:

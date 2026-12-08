@@ -178,6 +178,14 @@ class Aim:
         self._trajectory.go(now, wanted, duration)
         return True
 
+    def follow(self, azimuth_rad: float) -> None:
+        """Take ``azimuth_rad`` as the direction now, with no tolerance or re-aim.
+
+        Used with stock tracking's own head aim, which is already smoothed and
+        eased at the tracking speed (owner, 2026-12-08).
+        """
+        self._trajectory.reset(clamp(azimuth_rad, math.radians(AIM_LIMIT_DEG)))
+
     def release(self, now: float) -> None:
         """Ease back to the front (attention ended)."""
         if self.target_rad != 0.0:

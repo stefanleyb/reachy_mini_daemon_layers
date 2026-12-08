@@ -428,6 +428,37 @@ class HookTest(unittest.TestCase):
         self.tick(4.0)
         self.assertEqual(self.state().aim_rad, aim)
 
+    def test_turn_mode_follows_stock_tracking_with_no_tolerance(self) -> None:
+        client = self.turn_mode()
+        client.post(self.layer.ROUTE_PREFIX + "/enable")
+        self.b.tracker.person_yaw_deg = 20.0
+        self.tick(3.0)
+        self.b.tracker.person_yaw_deg = 22.0  # a 2 degree move: followed too
+        self.tick(2.0)
+        self.assertAlmostEqual(math.degrees(self.state().aim_rad), 22.0, delta=0.5)
+        pose, _ = self.last()
+        self.assertAlmostEqual(_yaw(pose), math.degrees(self.state().aim_rad), delta=0.01)
+        # Level: the app's pitch, not the stock tracking pitch towards the face.
+        np.testing.assert_allclose(pose, self.layer._rotate_z(self.b.target_head_pose, self.state().aim_rad), atol=1e-9)
+
+    def test_turn_mode_resumes_from_where_it_held_after_a_loss(self) -> None:
+        client = self.turn_mode()
+        client.post(self.layer.ROUTE_PREFIX + "/enable")
+        self.b.tracker.person_yaw_deg = 30.0
+        self.tick(3.0)
+        held = self.state().aim_rad
+        self.b.tracker.person_yaw_deg = None
+        self.tick(5.0)
+        self.assertAlmostEqual(self.state().aim_rad, held, places=6)
+        self.b.tracker.person_yaw_deg = 32.0  # back, near where they left
+        yaws = []
+        for _ in range(40):
+            self.tick(0.02)
+            yaws.append(math.degrees(self.state().aim_rad))
+        self.assertLess(max(abs(b - a) for a, b in zip(yaws, yaws[1:])), 2.0)  # no jump via the front
+        self.assertGreater(min(yaws), 25.0)
+        self.assertAlmostEqual(yaws[-1], 32.0, delta=1.0)
+
     def test_person_lost_returns_to_the_front_in_track_mode(self) -> None:
         self.start_tracking()
         self.b.tracker.person_yaw_deg = 30.0
@@ -435,7 +466,7 @@ class HookTest(unittest.TestCase):
         sightings = self.state().sightings
         self.b.tracker.person_yaw_deg = None
         self.tick(4.0)
-        self.assertEqual(self.state().aim_rad, 0.0)
+        self.assertAlmostEqual(self.state().aim_rad, 0.0, places=5)
         self.assertEqual(self.state().sightings, sightings)  # the reset is not a sighting
 
     def test_daemon_moves_start_where_the_robot_is_and_play_around_the_aim(self) -> None:
@@ -461,13 +492,11 @@ class HookTest(unittest.TestCase):
     def test_settings_route(self) -> None:
         client = self.turn_mode()
         status = client.post(
-            self.layer.ROUTE_PREFIX + "/settings", json={"tolerance_deg": 3, "body_centring": False}
+            self.layer.ROUTE_PREFIX + "/settings", json={"body_centring": False}
         ).json()
-        self.assertEqual(
-            {k: status["settings"][k] for k in ("tolerance_deg", "body_centring")},
-            {"tolerance_deg": 3.0, "body_centring": False},
-        )
-        bad = client.post(self.layer.ROUTE_PREFIX + "/settings", json={"tolerance_deg": 0.1})
+        self.assertFalse(status["settings"]["body_centring"])
+        self.assertNotIn("tolerance_deg", status["settings"])  # removed 2026-12-08
+        bad = client.post(self.layer.ROUTE_PREFIX + "/settings", json={"tolerance_deg": 3})
         self.assertEqual(bad.status_code, 422)
         self.assertEqual(client.post(self.layer.ROUTE_PREFIX + "/settings", json={"x": 1}).status_code, 422)
         self.assertEqual(client.get(self.layer.ROUTE_PREFIX + "/status").status_code, 200)
@@ -477,10 +506,10 @@ class HookTest(unittest.TestCase):
         route = self.layer.ROUTE_PREFIX + "/settings"
         before = client.get(self.layer.ROUTE_PREFIX + "/status").json()["settings"]
         for body in (
-            {"tolerance_deg": 9, "body_centring": "yes"},
-            {"tolerance_deg": True},
-            {"tolerance_deg": "nan"},
-            {"tolerance_deg": 9, "x": 1},
+            {"follow_speed": 0.3, "body_centring": "yes"},
+            {"pitch_trim_deg": True},
+            {"follow_speed": "nan"},
+            {"pitch_trim_deg": 5, "x": 1},
         ):
             self.assertEqual(client.post(route, json=body).status_code, 422, body)
         after = client.get(self.layer.ROUTE_PREFIX + "/status").json()["settings"]
