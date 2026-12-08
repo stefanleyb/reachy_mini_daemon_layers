@@ -127,6 +127,10 @@ feel calmer or late; Zone B (beyond 40°) still acts at once whatever the delay.
    like the body (risk: six coupled motors, jams, heat; needs a careful,
    watched test and limits); (b) leave it; (c) correct in software from the
    measured head (outer loop), heavier and may oscillate.
+   **Owner decision (2026-12-08): investigated; no fix needed for now.** Closed.
+   (The motor errors come from the motors' own sensors vs their commands, not
+   from the camera or our calculations; the person's computed direction stays
+   steady through body turns.)
 3. **Talk to Pollen about the body turn** (owner wish 2026-12-08): after items
    above and the robot checks, a short video, then an issue (not a PR) asking
    if they want it in face tracking; mention the I-gain dependency.
