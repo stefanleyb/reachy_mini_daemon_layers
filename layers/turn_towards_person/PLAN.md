@@ -41,7 +41,7 @@ status here and add what testing reveals.
 | Gaze 9° + speed 0.25 as defaults | done (2026-12-08.2), owner approved on the robot |
 | Turn-towards = stock tracking, horizontal only; return to front on loss | done (2026-12-08.4), tried on the robot: responsive; loses a standing/close person often (level head + Pollen's "near the last face" check), accepted by the owner |
 | Body: no turn towards a side the head is leaving | done (2026-12-08.5), robot-tested 2026-12-08, owner approved (see "Robot test: head coming back") |
-| Body delay adjustable live; default 1.5 s | trial done, owner chose 1.5 s; default in 2026-12-08.6 **(building)** |
+| Body delay adjustable live; default 1.5 s | trial done, owner chose 1.5 s; default in 2026-12-08.6, tests pass; **deploy at the next sleep** (1.5 s already set live now) |
 | A single stray sighting moves the body | owner: not an issue; no change |
 
 ### Robot test: head coming back (2026-12-08, track my face, body delay 1 s)
@@ -77,7 +77,7 @@ feel calmer or late; Zone B (beyond 40°) still acts at once whatever the delay.
   not comparable by numbers (owner moved less). Owner asked to try 1.5 s.
 - 1.5 s: owner "maybe 1.5 is better, I like it".
 - **Decision (owner): 1.5 s, made the layer default** (version 2026-12-08.6):
-  build, test offline, deploy at the next sleep.
+  built and tested offline; deploy at the next sleep.
 
 ### Open items (to investigate, nothing built yet)
 

@@ -101,7 +101,7 @@
     },
     {
       "name": "turn-towards-person",
-      "version": "2026-12-08.5",
+      "version": "2026-12-08.6",
       "kind": "permanent behaviour",
       "path": "/opt/reachy-mini-layers/turn-towards-person",
       "legacy_paths": [],
@@ -117,7 +117,7 @@
         "1.15.1"
       ],
       "sha256": {
-        "turn_towards_person.py": "24754940b56dc5e34a12ee63ec62429c6b131932d5fcb00debff7bd18ce30c77",
+        "turn_towards_person.py": "e3720e5d2d1f85a6f1f305857d2553b783c741cf9537962da4cf07ce99b91d96",
         "ttp_core.py": "c08d70af0ed47c526e2437f4c85ab60afd89a2857da71162796255e7b67c197a",
         "ttp_body_controller.py": "375ea21546f0213c3aa6c1be08602dfe9b774cd8917443d5a54d5b67165b7d1c",
         "verify.py": "c45f7f472df24a540eca8ed5db250314ef57d4adb9c5cc9cfb9ef16aa579da6d"

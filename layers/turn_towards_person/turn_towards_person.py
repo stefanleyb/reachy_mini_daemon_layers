@@ -53,7 +53,7 @@ from ttp_core import (
     min_jerk,
 )
 
-VERSION = "2026-12-08.5"
+VERSION = "2026-12-08.6"
 # How far below the face stock tracking aims the head. Pollen's 15 degrees was
 # tuned by feel with the overstated 720p lens model (#1627), which made it about
 # 9 degrees in reality; with the measured lens (camera-model layer) it became a
@@ -69,6 +69,7 @@ MIN_FOLLOW_SPEED, MAX_FOLLOW_SPEED = 0.05, 0.5
 # How long the head must stay to one side before the calm body turn (accepted
 # controller: 1 s). Adjustable live so the owner can try longer delays.
 MIN_BODY_DELAY_S, MAX_BODY_DELAY_S = 0.5, 4.0
+DEFAULT_BODY_DELAY_S = 1.5  # owner, robot trial 2026-12-08 (1 s and 2 s also tried)
 _FOLLOW_ATTR = {"pose": "_tracking_alpha", "rpy": "_tracking_p"}
 _MARKER = "__turn_towards_person__"
 ROUTE_PREFIX = "/api/layers/turn-towards-person"
@@ -128,6 +129,7 @@ class _LayerState:
         self.estimate = PersonEstimate()
         self.aim = Aim()
         self.body = BodyCentring()
+        self.body.set_delay_s(DEFAULT_BODY_DELAY_S)
         self.mode_blend = 0.0  # 0: stock head, 1: turned head (linear ramp)
         self.head_weight = 0.0  # 0 during an app pause (linear ramp up)
         self.prev_face_seen: float | None = None

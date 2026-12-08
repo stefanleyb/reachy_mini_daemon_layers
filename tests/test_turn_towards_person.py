@@ -493,7 +493,7 @@ class HookTest(unittest.TestCase):
             self.layer.ROUTE_PREFIX + "/settings", json={"body_centring": False}
         ).json()
         self.assertFalse(status["settings"]["body_centring"])
-        self.assertEqual(status["settings"]["body_delay_s"], 1.0)
+        self.assertEqual(status["settings"]["body_delay_s"], 1.5)  # owner default
         status = client.post(self.layer.ROUTE_PREFIX + "/settings", json={"body_delay_s": 2}).json()
         self.assertEqual(status["settings"]["body_delay_s"], 2.0)
         self.assertEqual(
