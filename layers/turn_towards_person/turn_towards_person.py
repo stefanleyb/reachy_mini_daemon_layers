@@ -55,7 +55,18 @@ from ttp_core import (
     min_jerk,
 )
 
-VERSION = "2026-12-07.1"
+VERSION = "2026-12-08.1"
+# How far below the face stock tracking aims the head. Pollen's 15 degrees was
+# tuned by feel with the overstated 720p lens model (#1627), which made it about
+# 9 degrees in reality; with the measured lens (camera-model layer) it became a
+# full 15 and the robot looked at the mouth (owner, 2026-12-08). Adjustable live.
+DEFAULT_PITCH_TRIM_DEG = 9.0
+MIN_PITCH_TRIM_DEG, MAX_PITCH_TRIM_DEG = 0.0, 20.0
+# Stock tracking's per-tick easing of the head towards the face (1.15.1:
+# _tracking_alpha, #1619: _tracking_p, both 0.15). Adjustable live; None keeps
+# the daemon's value.
+MIN_FOLLOW_SPEED, MAX_FOLLOW_SPEED = 0.05, 0.5
+_FOLLOW_ATTR = {"pose": "_tracking_alpha", "rpy": "_tracking_p"}
 _MARKER = "__turn_towards_person__"
 ROUTE_PREFIX = "/api/layers/turn-towards-person"
 
@@ -86,6 +97,22 @@ _STATE_LOCK = threading.Lock()
 # --------------------------------------------------------------------- state
 
 
+def pitch_trim_deg() -> float | None:
+    abstract = _ACTIVE.get("abstract")
+    value = getattr(abstract, "_TRACKING_PITCH_TRIM_RAD", None)
+    return None if value is None else round(math.degrees(float(value)), 3)
+
+
+def _set_pitch_trim_deg(value: float) -> None:
+    abstract = _ACTIVE.get("abstract")
+    if abstract is None or not hasattr(abstract, "_TRACKING_PITCH_TRIM_RAD"):
+        raise RuntimeError("this daemon has no tracking pitch trim")
+    key = (abstract, "_TRACKING_PITCH_TRIM_RAD")
+    if key not in _ORIGINAL:
+        _ORIGINAL[key] = abstract.__dict__.get("_TRACKING_PITCH_TRIM_RAD", _MISSING)
+    abstract._TRACKING_PITCH_TRIM_RAD = math.radians(float(value))
+
+
 class _LayerState:
     """Per-backend state, shared by the control loop and the API thread."""
 
@@ -94,6 +121,7 @@ class _LayerState:
         self.adapter = adapter
         self.mode = TRACK
         self.body_centring = True
+        self.follow_speed: float | None = None  # None: the daemon's own value
         self.estimate = PersonEstimate()
         self.aim = Aim()
         self.body = BodyCentring()
@@ -140,6 +168,8 @@ class _LayerState:
                 "settings": {
                     "tolerance_deg": round(math.degrees(self.aim.tolerance_rad), 3),
                     "body_centring": self.body_centring,
+                    "pitch_trim_deg": pitch_trim_deg(),
+                    "follow_speed": self.follow_speed,
                 },
                 "person": None if est is None else {
                     "source": est.source,
@@ -491,16 +521,29 @@ def _add_routes(router: Any) -> None:
         return state.status(time.monotonic())
 
     async def settings(request: Request) -> dict[str, Any]:
-        _, state = _backend_state(request)
+        backend, state = _backend_state(request)
         try:
             body = await request.json()
         except Exception:  # noqa: BLE001
             body = None
-        if not isinstance(body, dict) or not set(body) <= {"tolerance_deg", "body_centring"}:
+        allowed = {"tolerance_deg", "body_centring", "pitch_trim_deg", "follow_speed"}
+        if not isinstance(body, dict) or not set(body) <= allowed:
             raise HTTPException(
                 status_code=422,
-                detail='expected {"tolerance_deg": number, "body_centring": true|false}',
+                detail="expected any of: " + ", ".join(sorted(allowed)),
             )
+
+        def number(name: str, low: float, high: float) -> float:
+            value = body[name]
+            if isinstance(value, bool) or not isinstance(value, (int, float)):
+                raise HTTPException(status_code=422, detail=f"{name} must be a number")
+            value = float(value)
+            if not low <= value <= high:
+                raise HTTPException(status_code=422, detail=f"{name} must be within {low}-{high}")
+            return value
+
+        trim = number("pitch_trim_deg", MIN_PITCH_TRIM_DEG, MAX_PITCH_TRIM_DEG) if "pitch_trim_deg" in body else None
+        speed = number("follow_speed", MIN_FOLLOW_SPEED, MAX_FOLLOW_SPEED) if "follow_speed" in body else None
         # Validate the whole request first: a rejected request changes nothing.
         tolerance = body.get("tolerance_deg")
         if "tolerance_deg" in body:
@@ -519,6 +562,13 @@ def _add_routes(router: Any) -> None:
                 state.set_tolerance_deg(tolerance)
             if "body_centring" in body:
                 state.body_centring = body["body_centring"]
+            if speed is not None:
+                state.follow_speed = speed
+        if trim is not None:
+            _set_pitch_trim_deg(trim)
+        if speed is not None:
+            with backend._tracking_lock:
+                setattr(backend, _FOLLOW_ATTR[state.adapter], speed)
         return state.status(time.monotonic())
 
     for path, handler, method in (
@@ -589,6 +639,8 @@ def _apply_to(backend_class: Any, abstract: Any, router: Any) -> None:
         )
         _patch(backend_class, "enable_head_tracking", _wrap_enable(backend_class.enable_head_tracking))
         _patch(abstract, "GotoMove", _unturned_goto_move(abstract.GotoMove))
+        _ACTIVE["abstract"] = abstract
+        _set_pitch_trim_deg(DEFAULT_PITCH_TRIM_DEG)
         _add_routes(router)
         _ROUTERS.append(router)
     except Exception:

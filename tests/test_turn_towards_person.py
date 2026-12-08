@@ -463,7 +463,10 @@ class HookTest(unittest.TestCase):
         status = client.post(
             self.layer.ROUTE_PREFIX + "/settings", json={"tolerance_deg": 3, "body_centring": False}
         ).json()
-        self.assertEqual(status["settings"], {"tolerance_deg": 3.0, "body_centring": False})
+        self.assertEqual(
+            {k: status["settings"][k] for k in ("tolerance_deg", "body_centring")},
+            {"tolerance_deg": 3.0, "body_centring": False},
+        )
         bad = client.post(self.layer.ROUTE_PREFIX + "/settings", json={"tolerance_deg": 0.1})
         self.assertEqual(bad.status_code, 422)
         self.assertEqual(client.post(self.layer.ROUTE_PREFIX + "/settings", json={"x": 1}).status_code, 422)
@@ -482,6 +485,25 @@ class HookTest(unittest.TestCase):
             self.assertEqual(client.post(route, json=body).status_code, 422, body)
         after = client.get(self.layer.ROUTE_PREFIX + "/status").json()["settings"]
         self.assertEqual(after, before)
+
+    def test_pitch_trim_defaults_to_9_degrees_and_is_live(self) -> None:
+        self.assertAlmostEqual(math.degrees(self.abstract._TRACKING_PITCH_TRIM_RAD), 9.0)
+        client = self.turn_mode()
+        route = self.layer.ROUTE_PREFIX + "/settings"
+        status = client.post(route, json={"pitch_trim_deg": 5, "follow_speed": 0.25}).json()
+        self.assertEqual(status["settings"]["pitch_trim_deg"], 5.0)
+        self.assertEqual(status["settings"]["follow_speed"], 0.25)
+        self.assertAlmostEqual(math.degrees(self.abstract._TRACKING_PITCH_TRIM_RAD), 5.0)
+        attr = "_tracking_alpha" if self.layer._ADAPTER["name"] == "pose" else "_tracking_p"
+        self.assertEqual(getattr(self.b, attr), 0.25)
+        for bad in ({"pitch_trim_deg": 30}, {"follow_speed": 0.9}, {"pitch_trim_deg": 5, "follow_speed": "x"}):
+            self.assertEqual(client.post(route, json=bad).status_code, 422, bad)
+        self.assertAlmostEqual(math.degrees(self.abstract._TRACKING_PITCH_TRIM_RAD), 5.0)
+
+    def test_revert_restores_pollens_pitch_trim(self) -> None:
+        self.layer.revert()
+        self.assertAlmostEqual(math.degrees(self.abstract._TRACKING_PITCH_TRIM_RAD), 15.0)
+        self.layer._apply_to(self.Backend, self.abstract, self.router)
 
     def _enable_refused(self, reason: str) -> None:
         client = self.turn_mode()
