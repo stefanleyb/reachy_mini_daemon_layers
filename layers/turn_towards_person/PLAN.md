@@ -107,7 +107,12 @@ feel calmer or late; Zone B (beyond 40°) still acts at once whatever the delay.
    Pollen's 65° automatic body turn). Then propose.
 2. **Head drifts outwards when the body starts turning** (owner observation
    2026-12-08): the body should turn under a head that stays on the person.
-   First step: record that moment at a high rate.
+   **Measurement in progress (2026-12-08, track my face, body delay 1.5 s):**
+   owner moves to one side and stays, several times; record at about 20 Hz the
+   measured head pose and body yaw, the commanded joints, and the layer's aim
+   and body offset. Look at the head's direction in the room during each calm
+   body turn: does it leave the person (outwards) and come back, by how much,
+   and is it commanded (aim or IK) or a motor lag.
 3. **Talk to Pollen about the body turn** (owner wish 2026-12-08): after items
    above and the robot checks, a short video, then an issue (not a PR) asking
    if they want it in face tracking; mention the I-gain dependency.
