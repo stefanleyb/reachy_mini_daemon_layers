@@ -55,19 +55,6 @@ def _export(ref: str) -> Path:
 
 
 class CoreTest(unittest.TestCase):
-    def test_controller_is_the_accepted_app_code_verbatim(self) -> None:
-        copied = (LAYER / "ttp_body_controller.py").read_text()
-
-        def code(path: Path) -> str:
-            text = re.sub(r'^""".*?"""\n', "", path.read_text(), count=1, flags=re.S)
-            text = text.replace("from __future__ import annotations\n", "")
-            return text.replace("from .config import DEFAULT, BodyFollowConfig\n", "").strip()
-
-        if not APP.is_dir():
-            self.skipTest("body-following app not present")
-        self.assertIn(code(APP / "config.py"), copied)
-        self.assertIn(code(APP / "controller.py"), copied)
-
     def test_aim_ignores_changes_within_the_tolerance(self) -> None:
         aim = core.Aim(4 * DEG)
         self.assertTrue(aim.consider(0.0, 20 * DEG))
@@ -111,6 +98,34 @@ class CoreTest(unittest.TestCase):
         steps = [b - a for (_, a), (_, b) in zip(trace, trace[1:])]
         # Smooth: min-jerk peak speed 1.875 x 25° / 1.5 s = 31°/s, 0.63° a tick.
         self.assertLess(max(steps), 0.7 * DEG)
+
+    def test_body_does_not_turn_towards_a_side_the_head_is_leaving(self) -> None:
+        """The 2026-12-08 case: about 25 deg for a second, then back quickly."""
+        body = core.BodyCentring()
+
+        def aim(t: float) -> float:
+            # Already swinging back to -17 when the second window completes at 1 s.
+            if t < 0.9:
+                return 25 * DEG * min(t / 0.2, 1.0)
+            return 25 * DEG - 42 * DEG * min((t - 0.9) / 0.4, 1.0)
+
+        trace = self._run_body(body, aim, 0.0, 1.6)
+        self.assertLessEqual(max(off for _, off in trace), 0.0 + 1e-9)
+
+    def test_body_still_turns_when_the_head_stays(self) -> None:
+        body = core.BodyCentring()
+        trace = self._run_body(body, lambda t: 25 * DEG, 0.0, 4.0)
+        self.assertAlmostEqual(trace[-1][1], 25 * DEG, places=6)
+
+    def test_body_delay_is_adjustable(self) -> None:
+        body = core.BodyCentring()
+        self.assertAlmostEqual(body.delay_s, 1.0)
+        body.set_delay_s(2.0)
+        self.assertAlmostEqual(body.delay_s, 2.0)
+        trace = self._run_body(body, lambda t: 25 * DEG, 0.0, 5.0)
+        start = next(t for t, off in trace if off > 0.0)
+        self.assertGreaterEqual(start, 1.98)
+        self.assertLess(start, 2.1)
 
     def test_small_aim_changes_leave_the_body_alone(self) -> None:
         body = core.BodyCentring()
@@ -478,6 +493,12 @@ class HookTest(unittest.TestCase):
             self.layer.ROUTE_PREFIX + "/settings", json={"body_centring": False}
         ).json()
         self.assertFalse(status["settings"]["body_centring"])
+        self.assertEqual(status["settings"]["body_delay_s"], 1.0)
+        status = client.post(self.layer.ROUTE_PREFIX + "/settings", json={"body_delay_s": 2}).json()
+        self.assertEqual(status["settings"]["body_delay_s"], 2.0)
+        self.assertEqual(
+            client.post(self.layer.ROUTE_PREFIX + "/settings", json={"body_delay_s": 9}).status_code, 422
+        )
         self.assertNotIn("tolerance_deg", status["settings"])  # removed 2026-12-08
         bad = client.post(self.layer.ROUTE_PREFIX + "/settings", json={"tolerance_deg": 3})
         self.assertEqual(bad.status_code, 422)

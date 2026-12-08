@@ -66,6 +66,12 @@ class BodyFollowConfig:
 
     b_update_max_hz: float = 20.0
 
+    a_returning_margin_deg: float = 3.0
+    """Zone A waits while the head is already coming back towards the body:
+    the separation now is this much smaller than over the last window (owner,
+    2026-12-08: a quick visit to one side and back turned the body the wrong
+    way)."""
+
     @property
     def dt(self) -> float:
         return 1.0 / self.control_hz
@@ -348,6 +354,10 @@ class HandoffBodyController:
             self._observer.add(now, e, head_world, body)
 
         ready = self._observer.ready_window()
+        if ready is not None and abs(e) < abs(ready.mean_e) - math.radians(
+            self.config.a_returning_margin_deg
+        ):
+            ready = None  # the head is coming back: keep observing
         if ready is not None:
             target = ready.mean_head_world - self.config.yaw_centre_offset_rad
             actions.append(CalmGoto(target, self.config.calm_move_duration_s))

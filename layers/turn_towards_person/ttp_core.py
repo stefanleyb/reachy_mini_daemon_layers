@@ -19,6 +19,8 @@ positive = to the robot's left (counter-clockwise seen from above). Times are
 
 from __future__ import annotations
 
+import dataclasses
+
 import math
 from dataclasses import dataclass
 
@@ -217,6 +219,22 @@ class BodyCentring:
 
     def offset(self, now: float) -> float:
         return self._offset.value(now)
+
+    @property
+    def delay_s(self) -> float:
+        """How long the head must stay to one side before the calm body turn."""
+        return self.config.observation_window_s * self.config.observation_windows_required
+
+    def set_delay_s(self, delay_s: float) -> None:
+        """Change that delay live (the observation windows are rescaled)."""
+        config = dataclasses.replace(
+            self.config,
+            observation_window_s=delay_s / self.config.observation_windows_required,
+        )
+        self.config = config
+        self.controller.config = config
+        self.controller._observer.cfg = config
+        self.controller._observer.clear()
 
     @property
     def following(self) -> bool:

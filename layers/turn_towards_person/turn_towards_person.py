@@ -53,7 +53,7 @@ from ttp_core import (
     min_jerk,
 )
 
-VERSION = "2026-12-08.4"
+VERSION = "2026-12-08.5"
 # How far below the face stock tracking aims the head. Pollen's 15 degrees was
 # tuned by feel with the overstated 720p lens model (#1627), which made it about
 # 9 degrees in reality; with the measured lens (camera-model layer) it became a
@@ -66,6 +66,9 @@ MIN_PITCH_TRIM_DEG, MAX_PITCH_TRIM_DEG = 0.0, 20.0
 # chose 0.25 on the robot (2026-12-08). Adjustable live.
 DEFAULT_FOLLOW_SPEED = 0.25
 MIN_FOLLOW_SPEED, MAX_FOLLOW_SPEED = 0.05, 0.5
+# How long the head must stay to one side before the calm body turn (accepted
+# controller: 1 s). Adjustable live so the owner can try longer delays.
+MIN_BODY_DELAY_S, MAX_BODY_DELAY_S = 0.5, 4.0
 _FOLLOW_ATTR = {"pose": "_tracking_alpha", "rpy": "_tracking_p"}
 _MARKER = "__turn_towards_person__"
 ROUTE_PREFIX = "/api/layers/turn-towards-person"
@@ -161,6 +164,7 @@ class _LayerState:
                     "body_centring": self.body_centring,
                     "pitch_trim_deg": pitch_trim_deg(),
                     "follow_speed": self.follow_speed,
+                    "body_delay_s": round(self.body.delay_s, 3),
                 },
                 "person": None if est is None else {
                     "source": est.source,
@@ -537,7 +541,7 @@ def _add_routes(router: Any) -> None:
             body = await request.json()
         except Exception:  # noqa: BLE001
             body = None
-        allowed = {"body_centring", "pitch_trim_deg", "follow_speed"}
+        allowed = {"body_centring", "pitch_trim_deg", "follow_speed", "body_delay_s"}
         if not isinstance(body, dict) or not set(body) <= allowed:
             raise HTTPException(
                 status_code=422,
@@ -555,6 +559,7 @@ def _add_routes(router: Any) -> None:
 
         trim = number("pitch_trim_deg", MIN_PITCH_TRIM_DEG, MAX_PITCH_TRIM_DEG) if "pitch_trim_deg" in body else None
         speed = number("follow_speed", MIN_FOLLOW_SPEED, MAX_FOLLOW_SPEED) if "follow_speed" in body else None
+        delay = number("body_delay_s", MIN_BODY_DELAY_S, MAX_BODY_DELAY_S) if "body_delay_s" in body else None
         # Validate the whole request first: a rejected request changes nothing.
         if "body_centring" in body and not isinstance(body["body_centring"], bool):
             raise HTTPException(status_code=422, detail="body_centring must be true or false")
@@ -563,6 +568,8 @@ def _add_routes(router: Any) -> None:
                 state.body_centring = body["body_centring"]
             if speed is not None:
                 state.follow_speed = speed
+            if delay is not None:
+                state.body.set_delay_s(delay)
         if trim is not None:
             _set_pitch_trim_deg(trim)
         if speed is not None:
