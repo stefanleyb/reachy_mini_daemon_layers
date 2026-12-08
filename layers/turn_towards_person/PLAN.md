@@ -113,6 +113,20 @@ feel calmer or late; Zone B (beyond 40°) still acts at once whatever the delay.
    and body offset. Look at the head's direction in the room during each calm
    body turn: does it leave the person (outwards) and come back, by how much,
    and is it commanded (aim or IK) or a motor lag.
+   **Diagnosed (2026-12-08, 20 Hz recording, 11 body turns):** the *commanded*
+   head stays on the person (within 1-2°) through every body turn; the
+   *measured* head ends 4-10° beyond the person in the direction of the body
+   turn and stays there until the next move. Cause: head motors stop short of
+   their commanded positions once settled: motor 4 by +4..+9° after turns one
+   way, motor 3 by -5..-9° (and motor 5 a few degrees) after turns the other
+   way; the body motor (with our I-gain) stays within about 1°. Same
+   mechanism as the body's undershoot before the I-gain layer. Stock tracking
+   does not correct it: it commands the right direction but does not push the
+   motors further when they stop short.
+   Options (owner to decide, nothing built): (a) I-gain for the head motors,
+   like the body (risk: six coupled motors, jams, heat; needs a careful,
+   watched test and limits); (b) leave it; (c) correct in software from the
+   measured head (outer loop), heavier and may oscillate.
 3. **Talk to Pollen about the body turn** (owner wish 2026-12-08): after items
    above and the robot checks, a short video, then an issue (not a PR) asking
    if they want it in face tracking; mention the I-gain dependency.
