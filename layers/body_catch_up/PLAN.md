@@ -47,3 +47,28 @@ and the two requirements: the integral gain on the body motor (otherwise it
 stops 2-8° short; ±120° clamp) and the slow return to the front after a face
 loss (otherwise a collision risk with the body following). Owner reviews any
 text before it is posted.
+
+### Proposal work started (owner, 2026-12-08, video recorded)
+
+Owner's message, to carry in the texts:
+- Two parts of the movement: (1) "shoulders follow the head" past an angle,
+  much earlier than Pollen's automatic body yaw (65°), so the pose looks
+  natural and not "painful" (Zone B: the pain border); (2) after a while the
+  neck torsion becomes uncomfortable, so Reachy re-centres, which also says
+  "I'm fully centred on you now" (Zone A: the discomfort zone, with a delay).
+- The values were chosen by testing and "looked good to me"; not claimed best
+  for every robot or taste.
+- It relies on three overrides: a slower return to the front after a face
+  loss (safety: the body follows much larger angles); the body motor's
+  integral gain (the body rarely reached its target without it); a stricter
+  body angle limit (the integral gain jammed at very large angles).
+- Why in the daemon and not in an app: (to argue in the issue).
+
+Steps:
+1. [ ] Search for an existing Pollen issue; read Pollen's current body-yaw and
+   tracking code (main) for the facts the texts rely on.
+2. [ ] Draft the issue (problem first, why the daemon, the video), owner
+   reviews, owner attaches the video, post.
+3. [ ] Plan the PR against Pollen's main (option on the tracking call; which
+   overrides go in it or in separate PRs), owner decides.
+4. [ ] Build, test, PR text (owner reviews), open.
