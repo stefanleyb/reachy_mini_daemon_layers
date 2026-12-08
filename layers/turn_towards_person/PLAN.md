@@ -40,9 +40,26 @@ status here and add what testing reveals.
 | Safety fixes (wake gate, quiet restarts, live verify) | done, confirmed on the robot 2026-12-08 |
 | Gaze 9° + speed 0.25 as defaults | done (2026-12-08.2), owner approved on the robot |
 | Turn-towards = stock tracking, horizontal only; return to front on loss | done (2026-12-08.4), tried on the robot: responsive; loses a standing/close person often (level head + Pollen's "near the last face" check), accepted by the owner |
-| Body: no turn towards a side the head is leaving | built offline (2026-12-08.5), deployed; **to test on the robot** (quick back-and-forth to one side) |
+| Body: no turn towards a side the head is leaving | built offline (2026-12-08.5), deployed; **robot test in progress** (see "Robot test: head coming back") |
 | Body delay adjustable live | built (2026-12-08.5), deployed; **to try on the robot** (1 s, 1.5 s, 2 s) |
 | A single stray sighting moves the body | owner: not an issue; no change |
+
+### Robot test: head coming back (2026-12-08, track my face, body delay 1 s)
+
+Owner moves around naturally for about 3 minutes, including some quick visits
+to one side and back; status recorded 10 times a second. Look for:
+
+- the fixed case: a quick visit to one side and back no longer turns the body
+  towards the side being left;
+- **side effects to rule out:**
+  - a slow walk back towards the front delays or prevents a body turn the
+    owner would expect;
+  - pacing back and forth never lets the body settle (Zone B still acts
+    beyond 40°);
+  - after a face loss, the head's return to the front blocks the body's own
+    return, or makes it late;
+  - jitter near the 3° margin making the decision flicker.
+- Result and decision: (to fill in after the test)
 
 ### Open items (to investigate, nothing built yet)
 
