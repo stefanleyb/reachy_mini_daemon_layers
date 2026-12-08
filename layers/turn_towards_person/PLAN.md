@@ -1,6 +1,6 @@
 # Turn Towards the Person — Design
 
-**Status (2026-12-08): version 2026-12-08.5 enabled on the robot (daemon 1.15.1).**
+**Status (2026-12-08): version 2026-12-08.6 enabled on the robot (daemon 1.15.1).**
 Robot session 2026-12-08 reworked the design with the owner: see "Current
 design and plan (2026-12-08)" just below, which supersedes the older sections
 where they differ (tolerance, re-aim, holding on loss).
@@ -41,7 +41,7 @@ status here and add what testing reveals.
 | Gaze 9° + speed 0.25 as defaults | done (2026-12-08.2), owner approved on the robot |
 | Turn-towards = stock tracking, horizontal only; return to front on loss | done (2026-12-08.4), tried on the robot: responsive; loses a standing/close person often (level head + Pollen's "near the last face" check), accepted by the owner |
 | Body: no turn towards a side the head is leaving | done (2026-12-08.5), robot-tested 2026-12-08, owner approved (see "Robot test: head coming back") |
-| Body delay adjustable live; default 1.5 s | trial done, owner chose 1.5 s; default in 2026-12-08.6, tests pass; **deploy at the next sleep** (1.5 s already set live now) |
+| Body delay adjustable live; default 1.5 s | done: owner chose 1.5 s; 2026-12-08.6 installed and verified on the robot (2026-12-08) |
 | A single stray sighting moves the body | owner: not an issue; no change |
 
 ### Robot test: head coming back (2026-12-08, track my face, body delay 1 s)
