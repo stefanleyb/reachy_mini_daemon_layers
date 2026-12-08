@@ -82,7 +82,14 @@ feel calmer or late; Zone B (beyond 40°) still acts at once whatever the delay.
 ### Open items (to investigate, nothing built yet)
 
 1. **Head tilts at the far sides** (owner observation 2026-12-08, track my
-   face): far to one side the head tilts instead of turning. Not diagnosed yet.
+   face): far to one side the head tilts instead of turning, "pretty
+   aggressive". Owner's hypothesis: tension when head and body are far apart;
+   once the body has caught up, the head should be upright again (re-sending
+   an upright pose might do it). **Measurement in progress (2026-12-08):**
+   record the commanded and the measured head roll, head yaw and body yaw at
+   10 Hz while the owner moves far to each side and stays; tells whether the
+   tilt is commanded (by tracking) or happens in the motors, and whether it
+   goes away once the body has caught up. Not diagnosed yet.
    First step: record head roll and head-to-body yaw near the sides (status
    has no roll yet: add it to a recording), and read what stock tracking and
    the kinematics do there (face roll in the aim, head-to-body yaw limit,
