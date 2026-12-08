@@ -36,7 +36,7 @@ New unit tests (`tests/unit_tests/test_body_follow.py`, 11 tests): the discomfor
 
 On a Reachy Mini Wireless: (robot check to add)
 
-We have used the same behaviour daily for weeks as a local daemon layer on 1.15.1.
+The same behaviour runs on our robot as a local daemon layer on 1.15.1; this PR is a compact rewrite of it for `main`.
 
 ## Tested on
 
