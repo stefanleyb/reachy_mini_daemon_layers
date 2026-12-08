@@ -75,7 +75,7 @@ between as the owner asks. Recorded 10 times a second. Watch: does the body
 feel calmer or late; Zone B (beyond 40°) still acts at once whatever the delay.
 - 2 s (18:5x, 3 min, 0 errors): 10 calm turns (28 at 1 s), Zone B unchanged;
   not comparable by numbers (owner moved less). Owner asked to try 1.5 s.
-- 1.5 s: owner "maybe 1.5 is better, I like it".
+- 1.5 s: owner "maybe 1.5 is better, I like it" (3 min recorded, 0 errors).
 - **Decision (owner): 1.5 s, made the layer default** (version 2026-12-08.6):
   built and tested offline; deploy at the next sleep.
 
