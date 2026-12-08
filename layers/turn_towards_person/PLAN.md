@@ -40,8 +40,8 @@ status here and add what testing reveals.
 | Safety fixes (wake gate, quiet restarts, live verify) | done, confirmed on the robot 2026-12-08 |
 | Gaze 9° + speed 0.25 as defaults | done (2026-12-08.2), owner approved on the robot |
 | Turn-towards = stock tracking, horizontal only; return to front on loss | done (2026-12-08.4), tried on the robot: responsive; loses a standing/close person often (level head + Pollen's "near the last face" check), accepted by the owner |
-| Body: no turn towards a side the head is leaving | built offline (2026-12-08.5), deployed; **robot test in progress** (see "Robot test: head coming back") |
-| Body delay adjustable live | built (2026-12-08.5), deployed; **to try on the robot** (1 s, 1.5 s, 2 s) |
+| Body: no turn towards a side the head is leaving | done (2026-12-08.5), robot-tested 2026-12-08, owner approved (see "Robot test: head coming back") |
+| Body delay adjustable live | built (2026-12-08.5); **robot trial in progress** (see "Robot trial: body delay") |
 | A single stray sighting moves the body | owner: not an issue; no change |
 
 ### Robot test: head coming back (2026-12-08, track my face, body delay 1 s)
@@ -59,7 +59,21 @@ to one side and back; status recorded 10 times a second. Look for:
   - after a face loss, the head's return to the front blocks the body's own
     return, or makes it late;
   - jitter near the 3° margin making the decision flicker.
-- Result and decision: (to fill in after the test)
+- **Result (18:44-18:47, 3 min, 0 errors):** 28 calm body turns, 26 towards the
+  owner; 2 small wrong-way moves (+6° stopped early, +8° then corrected), both
+  from a reversal after the turn had started, which this condition cannot
+  prevent. No blocked or late turn (never more than 1.5 s beyond 15° without a
+  turn); pacing handled (Zone A and B); no flicker. Face loss not exercised.
+- **Owner:** the wrong-way moves were not a problem; "the body really follows
+  the head", never late or stuck. **Decision: keep as is**, no stop-on-reversal.
+
+### Robot trial: body delay (2026-12-08, track my face)
+
+Owner wants a longer delay to judge whether it is interesting. Live setting,
+no restart: 2 s first (clearly different from 1 s), then back to 1 s or in
+between as the owner asks. Recorded 10 times a second. Watch: does the body
+feel calmer or late; Zone B (beyond 40°) still acts at once whatever the delay.
+- Result and decision: (to fill in)
 
 ### Open items (to investigate, nothing built yet)
 
