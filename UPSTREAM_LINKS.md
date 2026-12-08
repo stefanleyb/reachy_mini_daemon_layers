@@ -20,3 +20,5 @@ Reported, but with no layer on the robot:
 - PRs [#1622](https://github.com/pollen-robotics/reachy_mini/pull/1622) and [#1623](https://github.com/pollen-robotics/reachy_mini/pull/1623): simulator fixes, on the Mac only.
 
 Pollen work we build on: PR [#1619](https://github.com/pollen-robotics/reachy_mini/pull/1619) (rate-independent face tracking).
+
+- 2026-12-08: Pollen merged [#1610](https://github.com/pollen-robotics/reachy_mini/pull/1610) (corrected camera settings; our #1627 measurements) and [#1611](https://github.com/pollen-robotics/reachy_mini/pull/1611) (drops #1399's 15° trim, aims at the lower face). At their release: retire `camera-model`; drop turn-towards-person's `pitch_trim_deg` (the constant no longer exists in main).
