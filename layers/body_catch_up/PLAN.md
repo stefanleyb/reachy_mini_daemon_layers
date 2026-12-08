@@ -1,0 +1,37 @@
+# Body catch-up — Plan
+
+**Status (2026-12-08): planned, not built.** Branch `feat/face-tracking-body-catch-up`.
+
+## What it is
+
+An option of face tracking: while Pollen's face tracking runs, the body turns
+to catch up with the head, so the robot ends up facing the person. Taken out of
+the shelved `turn-towards-person` layer, behaviour unchanged (2026-12-08.6):
+
+- Input: the horizontal direction of stock tracking's own head aim.
+- Zone A: once the head has stayed more than 15° to one side for the delay
+  (`body_delay_s`, default 1.5 s, live 0.5-4 s), one calm 1.5 s turn of the
+  body; it waits while the head is already coming back towards the body (3°).
+- Zone B: beyond 40° head-to-body, the body follows at once to 38°.
+- The body offset is added to whatever body angle the app or an animation asks
+  for; daemon moves (emotions, wake, sleep) start from where the body is.
+- Tracking off: the offset eases back to 0 (1.5 s). Motors off: 0 at once.
+- Option: `enabled` (default on, as today), live through
+  `GET/POST /api/layers/body-catch-up/{status,settings}`.
+
+## Requires (enforced by the layer manager)
+
+- `body-motor-igain`: without the integral gain the body stops 2-8° short
+  (measured 2026-09); its ±120° clamp also bounds the body.
+- `face-loss-return`: limits the head's return to the front after a face loss
+  to 40°/s. With the body following, a fast swing back is a collision risk
+  (owner, 2026-12-08). **Must be explained clearly in any proposal to Pollen.**
+
+## Steps
+
+1. [ ] Layer manager: `requires` in the catalog; refuse a set that misses a
+   required layer; tests.
+2. [ ] Build from `turn-towards-person` 2026-12-08.6: body parts only.
+3. [ ] Catalog entry (requires the two layers), install and verify.
+4. [ ] Offline tests on 1.15.1 and #1619 (body tests carried over).
+5. [ ] Robot: same body behaviour as today with "track my face".
