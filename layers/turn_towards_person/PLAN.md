@@ -73,6 +73,9 @@ Owner wants a longer delay to judge whether it is interesting. Live setting,
 no restart: 2 s first (clearly different from 1 s), then back to 1 s or in
 between as the owner asks. Recorded 10 times a second. Watch: does the body
 feel calmer or late; Zone B (beyond 40°) still acts at once whatever the delay.
+- 2 s (18:5x, 3 min, 0 errors): 10 calm turns (28 at 1 s), Zone B unchanged;
+  not comparable by numbers (owner moved less). Owner asked to try 1.5 s.
+- 1.5 s: in progress.
 - Result and decision: (to fill in)
 
 ### Open items (to investigate, nothing built yet)
