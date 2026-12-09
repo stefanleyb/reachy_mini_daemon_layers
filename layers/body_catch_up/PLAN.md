@@ -110,6 +110,18 @@ with today's robot, so the test daemon also gets the **body motor hold**
 2. [x] Capture-time tool: optional extra hooks for the test daemon
    (`CTT_EXTRA_HOOKS`), with tests; plan entry in the tool first.
 3. [~] Built: A = Pollen main c0fa275a64, B = PR 19fd065b68, extra = body_motor_igain; deploy and start B with the motor hold.
-4. [ ] Wake, owner confirms head clear, tracking with follow_with_body=True;
+4. [x] Wake, owner confirms head clear, tracking with follow_with_body=True;
    owner moves around; record. Follow speed stays Pollen's 0.15 (noted).
-5. [ ] Stop (normal daemon and layers back), results into the PR text.
+5. [x] Stopped; normal daemon and six layers back and verified.
+   **Result (2026-12-09 09:5x, 3 min):** owner "it feels very good"; 0 errors,
+   face seen 97%, body -87..+135°, median head-body gap 14.9° (layer: 8.6°).
+   **Finding: the body was commanded to 135° for 3.6 s**, beyond the motor
+   hold's 120° bound (no jam; reach about +150°). Cause: in the PR the offset
+   is added inside the IK method, after the layer's input clamp, and on main
+   IK writes `target_head_joint_positions` directly, bypassing the layer's
+   joint clamp (`set_target_head_joint_positions`). Not the case on 1.15.1
+   with our layers (body-catch-up adds the offset before the clamp).
+6. [ ] Proposed (owner to decide): a maximum body angle in the PR settings,
+   default 120°, on the final body yaw (client + follow), with a test.
+7. [ ] For the release adaptation of body-motor-igain: its joint-level bound
+   must also cover IK's direct write of the joint targets.
