@@ -133,8 +133,11 @@ Owner: **no docs and no SDK changes for now.** PR text: add the robot results,
 the AI-box note (agent-produced; owner ran it on the robot, has not reviewed
 the code), the simulator and settings notes, and a few words that the zones,
 delays, speed and limits were tuned together over many test sessions.
-- [ ] PR text updated, owner reviews.
-- [ ] Simulator: not tested yet (owner asked). Needs the PR combined with our
-  simulator fixes, and the body-follow step called where #1622 adds the
-  tracking step to the MuJoCo loop.
+- [x] PR text updated with the owner's edits (several sessions, ±120° sentence, docs/SDK not changed).
+- [ ] Simulator test (owner: for every PR from now on; results flagged as a
+  slightly modified simulation): the PR's code (capture tool build B) in
+  `tools/sim_face_tracking`, with its workarounds (tracking step, headless
+  camera) plus a call to `step_body_follow` after the tracking step; a
+  scenario that starts tracking with `follow_with_body: true` and walks the
+  portrait to the sides; record head, body, face.
 - [ ] Push the branch to the fork, open as draft, link from #1637.
