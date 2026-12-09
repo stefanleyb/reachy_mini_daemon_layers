@@ -47,7 +47,17 @@ Not changed in this PR: the documentation (SDK page, head-tracking example, REST
 
 ## Testing
 
-New unit tests in `tests/unit_tests/test_body_follow.py` (18 tests). They cover the two zones, the delay, the calm first action, holding, stopping and motors off. They also cover the daemon side: the option travels with the command, the offset reaches IK, the option off changes nothing, a move takes the body where it is, no following during a move, a client body command applies as sent, a constant client target does not stop following, a pause holds, and the face-loss return is capped. With Pollen's existing move and tracking tests: 272 passed. ruff and mypy are clean on the changed files.
+New unit tests in `tests/unit_tests/test_body_follow.py` (18 tests). They cover:
+- the two zones, the delay and the calm first action;
+- holding, stopping, and motors off;
+- the option travelling with the command, and `None` keeping it;
+- the offset reaching IK, and the option off changing nothing;
+- a move taking the body where it is, and no following during a move;
+- a client body command applying as sent, and a constant client target not stopping following;
+- a pause holding the body;
+- the face-loss return capped at 40°/s.
+
+With Pollen's existing move and tracking tests: 272 passed. ruff and mypy are clean on the changed files.
 
 On a Reachy Mini Wireless, this branch on top of `main` (c0fa275a64). Face tracking with `follow_with_body=True`. A person walked freely around the robot for 3 minutes. The body followed from −67° to +106°. The face was seen 87% of the time. There was no error. The client's body target stayed at 0 throughout. For this check the body motor also had the integral gain described above, as on our robot every day. Our ±120° bound applies before this PR's offset, so it was not active during this check.
 
