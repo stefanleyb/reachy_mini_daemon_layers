@@ -125,3 +125,16 @@ with today's robot, so the test daemon also gets the **body motor hold**
    a separate topic; no limit in the PR.
 7. [ ] For the release adaptation of body-motor-igain: its joint-level bound
    must also cover IK's direct write of the joint targets.
+
+### Before opening the draft PR (owner, 2026-12-09)
+
+Review found: no docs, no JS SDK parity, PR text without robot results.
+Owner: **no docs and no SDK changes for now.** PR text: add the robot results,
+the AI-box note (agent-produced; owner ran it on the robot, has not reviewed
+the code), the simulator and settings notes, and a few words that the zones,
+delays, speed and limits were tuned together over many test sessions.
+- [ ] PR text updated, owner reviews.
+- [ ] Simulator: not tested yet (owner asked). Needs the PR combined with our
+  simulator fixes, and the body-follow step called where #1622 adds the
+  tracking step to the MuJoCo loop.
+- [ ] Push the branch to the fork, open as draft, link from #1637.
