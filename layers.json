@@ -65,7 +65,8 @@
       ],
       "compatible_daemon_versions": [
         "1.10.0",
-        "1.15.1"
+        "1.15.1",
+        "1.16.0"
       ],
       "sha256": {
         "body_motor_igain.py": "274641ecb4354733adafc07b96641dedd1018e138c5dfd55975bc3e410f4a520",
@@ -77,7 +78,7 @@
     },
     {
       "name": "face-loss-return",
-      "version": "2026-09-13.1",
+      "version": "2026-12-09.1",
       "kind": "permanent safety correction",
       "path": "/opt/reachy-mini-layers/face-loss-return",
       "legacy_paths": [],
@@ -89,10 +90,11 @@
       ],
       "compatible_daemon_versions": [
         "1.10.0",
-        "1.15.1"
+        "1.15.1",
+        "1.16.0"
       ],
       "sha256": {
-        "face_loss_return.py": "56e563dcd0565b81e968f1db82e2b72a39f8d6d0f87a4fe2f3c8fd2152e9dd79",
+        "face_loss_return.py": "dd837ce39ca688b2f9db4aabc4d061c1b628eafc4bfcd43397198751c7349cd2",
         "verify.py": "de52c3f7a5bc0ad00e28e780cd5836885ae6226830e1dd9b6404b599dbbcb11d"
       },
       "verifier": {
@@ -112,7 +114,8 @@
         "verify.py"
       ],
       "compatible_daemon_versions": [
-        "1.15.1"
+        "1.15.1",
+        "1.16.0"
       ],
       "sha256": {
         "face_tracking_tuning.py": "4b10edc7a478a21f0531b59ad7c290151833d28d26cf6d28aed8328269d61b5a",
@@ -137,7 +140,8 @@
         "verify.py"
       ],
       "compatible_daemon_versions": [
-        "1.15.1"
+        "1.15.1",
+        "1.16.0"
       ],
       "sha256": {
         "body_catch_up.py": "a3041be1b675cdfe599d2f7215617e1534a82667ea1a3d681cdde5189d24d1ab",
@@ -155,7 +159,7 @@
     },
     {
       "name": "camera-model",
-      "version": "2026-12-07.1",
+      "version": "2026-12-09.1",
       "kind": "permanent correction",
       "path": "/opt/reachy-mini-layers/camera-model",
       "legacy_paths": [],
@@ -167,10 +171,11 @@
         "camera_model.json"
       ],
       "compatible_daemon_versions": [
-        "1.15.1"
+        "1.15.1",
+        "1.16.0"
       ],
       "sha256": {
-        "camera_model.py": "f8509380be8a84cc1fb10078cca115ce6fd30fa51b4010c7d0f21f4e4bfc40d3",
+        "camera_model.py": "44e3eba3cb5765dd7e177296ef8c02a35b9b04edceea94a9002b8007e9b85c6d",
         "verify.py": "dd87461d4fc06f1e301ca193bd5da952a174265e20c6fba45952d109d2d5f24b",
         "camera_model.json": "bd99d11318ada665d72f121b86fad36d808adf350f8da7616ee827fd9494e43d"
       },
@@ -180,7 +185,7 @@
     },
     {
       "name": "face-frame-sync",
-      "version": "2026-12-07.1",
+      "version": "2026-12-09.1",
       "kind": "permanent correction",
       "path": "/opt/reachy-mini-layers/face-frame-sync",
       "legacy_paths": [
@@ -193,10 +198,11 @@
         "verify.py"
       ],
       "compatible_daemon_versions": [
-        "1.15.1"
+        "1.15.1",
+        "1.16.0"
       ],
       "sha256": {
-        "face_frame_sync.py": "f5c53f388ba54d0ce6c568022d0d0db39a58a09c61a1aa3277f02a4eb0833f44",
+        "face_frame_sync.py": "5d4fb683f4a6372bc3ebd2dd7b4c1bf05edb9232dddb8de1467f45099545bc84",
         "verify.py": "5ea7280e595e65d946cc885d63fee769a30f12d70ad4d1c1b2c35a3c6b0bad0d"
       },
       "verifier": {

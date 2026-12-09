@@ -1,4 +1,4 @@
-"""Face tracking tuning: the hook on the real stock methods of 1.15.1 and #1619.
+"""Face tracking tuning: the hook on the real stock methods of 1.15.1, 1.16.0 and #1619.
 
 Run directly: ``python tests/test_face_tracking_tuning.py`` (exports both
 daemon sources like the body-catch-up tests).
@@ -22,7 +22,7 @@ import numpy as np
 ROOT = Path(__file__).resolve().parent.parent
 LAYER = ROOT / "layers" / "face_tracking_tuning"
 UPSTREAM_REPO = ROOT.parents[1] / "upstream" / "reachy_mini"
-DAEMON_REFS = {"1.15.1": "v1.15.1", "pr1619": "957a6ff27d"}
+DAEMON_REFS = {"1.15.1": "v1.15.1", "1.16.0": "v1.16.0", "pr1619": "957a6ff27d"}
 sys.path.insert(0, str(LAYER))
 DEG = math.pi / 180.0
 

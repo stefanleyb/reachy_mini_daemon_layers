@@ -5,9 +5,10 @@ attribute name, signature and stock-source fragment the hook relies on is
 checked against the daemon version under test. The backend tests run the
 stock 1.15.1 tracking methods on a hardware-free backend instance.
 
-Run with an interpreter whose ``reachy-mini`` is a version listed in
-``face_frame_sync.COMPATIBLE_DAEMON_VERSIONS``; on any other version the
-suite skips rather than reporting meaningless failures. GStreamer itself is
+Run directly: ``python tests/test_face_frame_sync.py`` runs the suite once per
+daemon version in ``DAEMON_REFS`` (real source exported from
+``upstream/reachy_mini``, reported as the installed version). A version the
+layer does not list would skip, so every listed version must be in the loop. GStreamer itself is
 never started (it hangs on macOS); the probe and the AppSink wrapper are
 tested with stand-ins, and were checked separately on the robot.
 """
@@ -28,6 +29,67 @@ import numpy as np
 
 
 ROOT = Path(__file__).resolve().parent.parent
+
+UPSTREAM_REPO = ROOT.parents[1] / "upstream" / "reachy_mini"
+# Each daemon version is exported from upstream/reachy_mini and tested in its
+# own process, reporting that version as the installed one (see main()).
+DAEMON_REFS = {"1.15.1": "v1.15.1", "1.16.0": "v1.16.0"}
+
+
+def _export(ref: str) -> Path:
+    import subprocess
+
+    target = ROOT / "tests" / ".daemon_src" / ref
+    if not (target / "src" / "reachy_mini").is_dir():
+        target.mkdir(parents=True, exist_ok=True)
+        archive = subprocess.run(
+            ["git", "-C", str(UPSTREAM_REPO), "archive", ref, "src/reachy_mini"],
+            check=True, capture_output=True,
+        ).stdout
+        subprocess.run(["tar", "-x", "-C", str(target)], input=archive, check=True)
+    return target / "src"
+
+
+def _report_exported_daemon() -> None:
+    """Make the exported tree look installed: its version, its location."""
+    src = Path(os.environ["REACHY_MINI_UPSTREAM_SRC"])
+    sys.path.insert(0, str(src))
+    real_version, real_distribution = importlib.metadata.version, importlib.metadata.distribution
+
+    class _Exported:
+        def __init__(self, dist):
+            self._dist = dist
+
+        def __getattr__(self, name):
+            return getattr(self._dist, name)
+
+        def locate_file(self, path):
+            return src / path
+
+    def version(name):
+        return os.environ["REACHY_MINI_DAEMON_VERSION"] if name == "reachy-mini" else real_version(name)
+
+    def distribution(name):
+        dist = real_distribution(name)
+        return _Exported(dist) if name == "reachy-mini" else dist
+
+    importlib.metadata.version, importlib.metadata.distribution = version, distribution
+
+
+def _version_loop() -> int:
+    import subprocess
+
+    status = 0
+    for name, ref in DAEMON_REFS.items():
+        print(f"== {Path(__file__).name} on daemon {name} ({ref})", flush=True)
+        env = dict(os.environ, REACHY_MINI_UPSTREAM_SRC=str(_export(ref)),
+                   REACHY_MINI_DAEMON_VERSION=name)
+        status |= subprocess.run([sys.executable, __file__], env=env).returncode
+    return status
+
+
+if os.environ.get("REACHY_MINI_UPSTREAM_SRC"):
+    _report_exported_daemon()
 MODULE_PATH = ROOT / "layers" / "face_frame_sync" / "face_frame_sync.py"
 LOSS_PATH = ROOT / "layers" / "face_loss_return" / "face_loss_return.py"
 
@@ -451,4 +513,6 @@ class CompositionTest(unittest.TestCase):
 
 
 if __name__ == "__main__":
-    unittest.main()
+    if os.environ.get("REACHY_MINI_UPSTREAM_SRC"):
+        unittest.main()
+    sys.exit(_version_loop())

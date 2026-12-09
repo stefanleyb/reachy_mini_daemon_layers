@@ -3,7 +3,7 @@
 The hook tests drive the daemon's own ``step_head_tracking``,
 ``set_tracking_face``, ``enable_head_tracking`` and
 ``update_target_head_joints_from_ik`` (only the tracker, the kinematics and the
-motors are fakes), on both supported shapes: daemon 1.15.1 and Pollen's #1619.
+motors are fakes), on both supported shapes: daemon 1.15.1, 1.16.0 and Pollen's #1619.
 
 Run directly: ``python tests/test_body_catch_up.py``. Without
 ``REACHY_MINI_UPSTREAM_SRC`` it exports both daemon sources from
@@ -31,7 +31,7 @@ ROOT = Path(__file__).resolve().parent.parent
 LAYER = ROOT / "layers" / "body_catch_up"
 UPSTREAM_REPO = ROOT.parents[1] / "upstream" / "reachy_mini"
 APP = ROOT.parents[1] / "apps" / "reachy_mini_body_following" / "reachy_mini_body_following"
-DAEMON_REFS = {"1.15.1": "v1.15.1", "pr1619": "957a6ff27d"}
+DAEMON_REFS = {"1.15.1": "v1.15.1", "1.16.0": "v1.16.0", "pr1619": "957a6ff27d"}
 sys.path.insert(0, str(LAYER))
 
 import bcu_core as core  # noqa: E402

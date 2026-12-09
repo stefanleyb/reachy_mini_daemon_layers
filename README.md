@@ -72,8 +72,9 @@ daemon source, which is why its folder holds documentation rather than code.
 
 ## Compatibility
 
-Built and tested against **daemon/SDK 1.10.0** on a Reachy Mini Wireless. Each
-layer names the daemon versions it suits, and the verifier refuses to report
+Built against **daemon/SDK 1.10.0** on a Reachy Mini Wireless; the layers in
+use today are tested against 1.15.1 and 1.16.0 (offline and in the simulator;
+1.16.0 not yet on the robot). Each layer names the daemon versions it suits, and the verifier refuses to report
 success on a mismatch. After a daemon update, re-verify before trusting a layer.
 
 ## Running the tests
@@ -85,7 +86,9 @@ python tests/test_catalog.py          # the catalog itself: hashes, ordering, ve
 python tests/test_body_motor_igain.py
 python tests/test_body_yaw_calibration.py
 python tests/test_face_loss_return.py
-python tests/test_camera_model.py        # with PYTHONPATH at a daemon 1.15.1 source tree
+python tests/test_face_loss_return_stock.py   # the real stock tracking step, each daemon version
+python tests/test_camera_model.py             # runs once per daemon version
+python tests/test_face_frame_sync.py          # runs once per daemon version
 python tests/test_turn_towards_person.py   # runs on daemon 1.15.1 and Pollen's #1619
 python tests/test_turn_towards_person_tool.py   # the Conversation app tool (needs the app clone)
 ```
