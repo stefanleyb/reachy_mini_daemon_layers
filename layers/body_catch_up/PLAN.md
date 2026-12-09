@@ -179,3 +179,14 @@ Steps:
 - [ ] PR text: remove "These values are not guesses" and the "where it lives"
   claims; the owner's simulator sentence; short sentences, one idea each;
   describe the stop/resume rules. Owner reviews.
+
+### Robot check of the updated PR (owner, 2026-12-09 afternoon)
+
+Owner: before anything else, check end to end that the changes (moves and
+body commands) did not change the movement on face tracking only. Same
+procedure as the morning check: variant B = 7a8d653f66 with the motor hold,
+safe daemon swap, wake, owner confirms head clear, tracking with
+follow_with_body=True, 3 min recorded; compare with the morning (median
+head-body gap, body range, turns) and the owner's impression. Pause question
+(hold or ease back) stays open for a later Conversation app session.
+- [ ] Done; result:
