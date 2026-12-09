@@ -99,3 +99,17 @@ Steps:
    with the tracking suites; ruff/mypy clean. PR text: `PR_DRAFT.md`.
    **Next (tomorrow, owner):** robot check through the A/B tool's safe daemon
    swap, add results, owner reviews the text, push, open as DRAFT.
+
+### Robot check of the PR (2026-12-09, owner)
+
+The PR runs on Pollen's main (has #1396 timing, #1619, #1610 lens, #1611 gaze),
+through the A/B tool's safe daemon swap. Owner: the test must be comparable
+with today's robot, so the test daemon also gets the **body motor hold**
+(body-motor-igain: I=25 + ±120°), test-only, not in the PR.
+1. [ ] Check offline that the body-motor-igain hook applies to main's code.
+2. [ ] Capture-time tool: optional extra hooks for the test daemon
+   (`CTT_EXTRA_HOOKS`), with tests; plan entry in the tool first.
+3. [ ] Build variant B = the PR branch; start it with the motor hold.
+4. [ ] Wake, owner confirms head clear, tracking with follow_with_body=True;
+   owner moves around; record. Follow speed stays Pollen's 0.15 (noted).
+5. [ ] Stop (normal daemon and layers back), results into the PR text.
