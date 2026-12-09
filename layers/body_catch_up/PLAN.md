@@ -170,10 +170,12 @@ Agreed design (owner):
 - No "moves play around the person" behaviour, no such claim in the text.
 
 Steps:
-- [~] Code (partly done for daemon moves, uncommitted): add the client-target
-  change detection, the 1.5 s quiet period, the calm first action.
-- [ ] Tests for each rule; Pollen's move and tracking tests; simulator with a
-  goto in the middle.
+- [x] Code: 7a8d653f66 (one commit, local): moves fold the offset, client
+  target change drops it, 1.5 s quiet, calm first action, pause holds
+  (agent's choice, flagged to the owner), commands pass the option only when set.
+- [x] Tests: 18 body-follow tests; 272 passed with Pollen's move and tracking
+  tests; simulator with a goto (head straight, body 0) in the middle: no jump,
+  goto applied (body limited by Pollen's 65°), quiet then calm resume.
 - [ ] PR text: remove "These values are not guesses" and the "where it lives"
   claims; the owner's simulator sentence; short sentences, one idea each;
   describe the stop/resume rules. Owner reviews.
