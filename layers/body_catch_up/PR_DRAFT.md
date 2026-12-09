@@ -37,6 +37,10 @@ The automatic body yaw (65° relative, 160° absolute) stays underneath, unchang
 
 #1479 reports this motor oscillating slightly with the current gains. Any gain change should be checked against it too.
 
+**Not compatible with the current Conversation app.** We tried it with the app. It does not work well, and it can feel dangerous. When the conversation begins, the app takes control of the head and body. Its first small body command makes the body step back to the app's angle at once. The head is elsewhere at that moment. The result is a strange, fast twist.
+
+Making it compatible needs deeper refactoring, beyond this PR. The daemon would need to receive relative and absolute commands. A movement can even be absolute vertically and relative horizontally. Relative commands would need strong protection of the physical limits. Today the daemon cannot tell from the live stream of targets what an app means. The head is at +30° and the app asks for +20°: is that a move to 20°, or to 50°? This is not specific to body following. Body following only makes it much more visible.
+
 Off by default: nothing changes for existing apps. `follow_with_body=None` keeps the current choice.
 
 Not changed in this PR: the documentation (SDK page, head-tracking example, REST reference) and the JavaScript SDK.

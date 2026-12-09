@@ -205,4 +205,20 @@ Option switched on before the app starts (enable with follow_with_body, then
 disable: the choice is kept). Owner starts the app, talks ~5 min (chat, an
 emotion, look around, walk to the side while it speaks). Record head, body,
 client body target, face. Answers the open pause question by watching.
-- [ ] Done; result:
+- [x] Done (11:20-11:28; owner: "5 minutes is too long", "it feels dangerous").
+  Findings: when the conversation begins the robot snaps back towards 0° at
+  high speed (the app taking control while speaking; its known weakness since
+  2026-12-02). The "client command applies as sent" rule made it worse: body
+  following at 42°, the app's first small body change (3°) dropped the offset
+  at once and the body swung to ~0° at full motor speed while the head stayed
+  elsewhere: a strange, risky angle. `sweep_look` commanded the body up to
+  212°; capped at ~120° (motor hold clamp) and kept near the head by the 65°
+  rule; following stayed out of it. Robot stopped safely, back on 1.15.1.
+- Owner (2026-12-09): **not compatible with the current Conversation app**;
+  making it compatible needs deeper refactoring: the daemon should receive
+  relative and absolute commands (possibly per axis: absolute vertically,
+  relative horizontally), with strong protection of the physical limits for
+  relative ones. From a live stream of targets the daemon cannot tell whether
+  "+20°" with the head at +30° means "go to 20°" or "go to 50°". Not specific
+  to body following, made much more visible by it. Stated in the PR text.
+  Next app sessions: 1-2 minutes, one situation at a time. PR not opened yet.
