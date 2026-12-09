@@ -143,18 +143,37 @@ delays, speed and limits were tuned together over many test sessions.
   portrait to the sides; record head, body, face.
 - [ ] Push the branch to the fork, open as draft, link from #1637.
 
-### Change before opening (owner, 2026-12-09): no body following during moves
+### Change before opening (owner, 2026-12-09): follow only during tracking, never on top of a body command
 
-Owner: the "moves play around the person's direction" behaviour (goto starting
-from the client's frame) comes from the shelved turn-towards design; it must
-not be in this PR nor claimed. Body following works while face tracking works;
-when a movement runs, it must not be triggered.
-- [ ] Code: when a daemon move starts (`play_move`), the offset is folded into
-  the measured body (offset 0, the move starts where the body is: no jump);
-  while a move runs, following is off; after it, following resumes. The
-  goto start adjustment is removed (back to stock).
-- [ ] Tests: offset 0 when a move starts; no follow step while a move runs;
-  goto start is stock again. Simulator run again.
-- [ ] PR text: remove "These values are not guesses", the "where it lives"
-  claims; simulator sentence as the owner wrote it; short sentences, one idea
-  each. Owner reviews.
+Facts checked: the daemon pauses tracking only for sleep and the reset moves
+(not for goto or daemon emotions); the Conversation app pauses it only while
+speaking with a face; its emotions are its own set_target stream, played with
+tracking on. Pollen's 65°/160° automatic body yaw is a limit inside IK, applied
+to every command, never paused.
+
+Agreed design (owner):
+- Body following runs only while face tracking is on and active (weight > 0).
+- It stops as soon as anything asks the body to move: a daemon move (emotion,
+  goto, wake, sleep) or **a change of the client's body target** (the
+  Conversation app sends its body target 100 times a second, so "asks to
+  move" means "the target changes"; threshold 0.5°). The command then
+  applies exactly as sent, nothing added: the app decides whether its
+  movement is centred.
+- It resumes calmly once body commands have stopped for 1.5 s (the discomfort
+  delay); the first action after a resume is a calm turn, even past the pain
+  border, so nothing snaps.
+- Daemon moves: the offset is folded into the body target when the move
+  starts (no jump between the fold and the move's first frame; the move then
+  owns the body). Client target change: the offset is dropped (the client's
+  new command applies as sent). goto_target stays stock.
+- Pollen's 65°/160° limit stays underneath, unchanged.
+- No "moves play around the person" behaviour, no such claim in the text.
+
+Steps:
+- [~] Code (partly done for daemon moves, uncommitted): add the client-target
+  change detection, the 1.5 s quiet period, the calm first action.
+- [ ] Tests for each rule; Pollen's move and tracking tests; simulator with a
+  goto in the middle.
+- [ ] PR text: remove "These values are not guesses" and the "where it lives"
+  claims; the owner's simulator sentence; short sentences, one idea each;
+  describe the stop/resume rules. Owner reviews.
