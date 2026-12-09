@@ -106,10 +106,10 @@ The PR runs on Pollen's main (has #1396 timing, #1619, #1610 lens, #1611 gaze),
 through the A/B tool's safe daemon swap. Owner: the test must be comparable
 with today's robot, so the test daemon also gets the **body motor hold**
 (body-motor-igain: I=25 + ±120°), test-only, not in the PR.
-1. [ ] Check offline that the body-motor-igain hook applies to main's code.
-2. [ ] Capture-time tool: optional extra hooks for the test daemon
+1. [x] Checked offline: the body-motor-igain hook installs on the PR's code (3 hooks, clamp 120°).
+2. [x] Capture-time tool: optional extra hooks for the test daemon
    (`CTT_EXTRA_HOOKS`), with tests; plan entry in the tool first.
-3. [ ] Build variant B = the PR branch; start it with the motor hold.
+3. [~] Built: A = Pollen main c0fa275a64, B = PR 19fd065b68, extra = body_motor_igain; deploy and start B with the motor hold.
 4. [ ] Wake, owner confirms head clear, tracking with follow_with_body=True;
    owner moves around; record. Follow speed stays Pollen's 0.15 (noted).
 5. [ ] Stop (normal daemon and layers back), results into the PR text.
