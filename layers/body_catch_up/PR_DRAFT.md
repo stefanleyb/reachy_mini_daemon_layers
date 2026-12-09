@@ -68,7 +68,7 @@ In a slightly modified MuJoCo simulation (modified precisely to allow face track
 - A goto (head straight, body 0°) while following: no jump, and the goto applies. The body stops at about 29°, held by the 65° automatic body yaw, since tracking keeps the head on the portrait. After 1.5 s of quiet, the body turns back calmly.
 - Back to the front, then sleep: the body returns to 0° and the robot folds straight.
 
-The same behaviour has run on our robot as a local daemon layer on 1.15.1. This PR is a compact rewrite of it for `main`.
+A first version of this behaviour runs on our robot as a local daemon layer on 1.15.1. This PR is a compact rewrite of it for `main`. It adds the rules for stepping aside on body commands.
 
 ## Tested on
 
