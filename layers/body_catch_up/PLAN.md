@@ -134,8 +134,9 @@ the AI-box note (agent-produced; owner ran it on the robot, has not reviewed
 the code), the simulator and settings notes, and a few words that the zones,
 delays, speed and limits were tuned together over many test sessions.
 - [x] PR text updated with the owner's edits (several sessions, ±120° sentence, docs/SDK not changed).
-- [ ] Simulator test (owner: for every PR from now on; results flagged as a
-  slightly modified simulation): the PR's code (capture tool build B) in
+- [x] Simulator test (owner: for every PR from now on; results flagged as a
+  slightly modified simulation) — done 2026-12-09: body still at 10°, calm turn
+  to 30° at 35°, follows to 92° at 95°, back to 0°, folds straight: the PR's code (capture tool build B) in
   `tools/sim_face_tracking`, with its workarounds (tracking step, headless
   camera) plus a call to `step_body_follow` after the tracking step; a
   scenario that starts tracking with `follow_with_body: true` and walks the

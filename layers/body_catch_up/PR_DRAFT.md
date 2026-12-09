@@ -40,13 +40,13 @@ On a Reachy Mini Wireless, this branch on top of `main` (c0fa275a64), face track
 
 The same behaviour has run on our robot as a local daemon layer on 1.15.1; this PR is a compact rewrite of it for `main`.
 
-In the MuJoCo simulation the option has no effect yet, because the simulation loop does not run face tracking at all (#1622 proposes that).
+In a slightly modified MuJoCo simulation, with a life-size portrait moved around the robot: the simulation loop does not run face tracking at all today (#1622 proposes that), so our harness ([reachy_mini_sim_face_tracking](https://github.com/stefanleyb/reachy_mini_sim_face_tracking)) calls the tracking step and this PR's body step there, and renders the head camera without the viewer (#1623). Portrait at 10°: the body stays still. Staying at 35°: one calm turn of the body to 30°. A fast walk to 95°: the body follows at once and ends at 92°. Back to the front, then sleep: the body returns to 0° and the robot folds straight.
 
 ## Tested on
 
 - [x] Reachy Mini Wireless
 - [ ] Reachy Mini Lite
-- [ ] MuJoCo simulation (`--sim`)
+- [x] MuJoCo simulation (`--sim`), slightly modified (see Testing)
 - [ ] Mockup simulation (`--mockup-sim`)
 - [ ] Not applicable (e.g. docs, typo)
 
