@@ -121,7 +121,7 @@ with today's robot, so the test daemon also gets the **body motor hold**
    IK writes `target_head_joint_positions` directly, bypassing the layer's
    joint clamp (`set_target_head_joint_positions`). Not the case on 1.15.1
    with our layers (body-catch-up adds the offset before the clamp).
-6. [ ] Proposed (owner to decide): a maximum body angle in the PR settings,
-   default 120°, on the final body yaw (client + follow), with a test.
+6. [x] Proposed a maximum body angle in the PR: **owner declined (2026-12-09)**,
+   a separate topic; no limit in the PR.
 7. [ ] For the release adaptation of body-motor-igain: its joint-level bound
    must also cover IK's direct write of the joint targets.
