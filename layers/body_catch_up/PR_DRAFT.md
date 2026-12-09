@@ -30,6 +30,8 @@ These values are not guesses: we tuned the zones, delays, speeds and limits toge
 
 Off by default: nothing changes for existing apps. `follow_with_body=None` keeps the current choice.
 
+Not changed in this PR: the documentation (SDK page, head-tracking example, REST reference) and the JavaScript SDK.
+
 ## Testing
 
 New unit tests (`tests/unit_tests/test_body_follow.py`, 11 tests): the discomfort turn waits for the delay and ends facing the head; small turns leave the body still; the pain border makes the body follow at once; a quick visit to one side and back does not turn the body; the delay is a setting; stopping eases back, motors off releases at once; the option travels with the command (None keeps it); the offset reaches IK; the option off keeps the client's body yaw; the face-loss return is capped at 40°/s; `goto_target` starts from the client's frame. Together with the existing face-tracking tests: 61 passed. ruff and mypy clean on the changed files.
