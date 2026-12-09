@@ -6,7 +6,7 @@ Closes #1637
 
 ## Description
 
-Today, when face tracking follows you around the room, Reachy Mini's head turns and its body stays behind. With this option, the robot turns to face you, the way a person would: first the shoulders follow the head, then, once you have stayed there a moment, the whole body turns calmly towards you. It is a small change in code, and a big one in how present the robot feels.
+Today, when face tracking follows you around the room, Reachy Mini's head turns and the body only moves once the head reaches its angular limit relative to the body (65°), just enough to keep it there. With this option, the robot turns to face you, the way a person would: first the shoulders follow the head, then, once you have stayed there a moment, the whole body turns calmly towards you. It is a small change in code, and a big one in how present the robot feels.
 
 ```python
 mini.start_head_tracking(follow_with_body=True)
