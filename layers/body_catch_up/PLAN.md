@@ -141,7 +141,7 @@ delays, speed and limits were tuned together over many test sessions.
   camera) plus a call to `step_body_follow` after the tracking step; a
   scenario that starts tracking with `follow_with_body: true` and walks the
   portrait to the sides; record head, body, face.
-- [ ] Push the branch to the fork, open as draft, link from #1637.
+- [x] **Draft PR #1639 opened 2026-12-09** (fork branch feat/face-tracking-follow-with-body, one commit 7a8d653f66 on main c0fa275a64; description = PR_DRAFT.md, closes #1637).
 
 ### Change before opening (owner, 2026-12-09): follow only during tracking, never on top of a body command
 
