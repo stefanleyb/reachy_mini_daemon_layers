@@ -189,4 +189,8 @@ safe daemon swap, wake, owner confirms head clear, tracking with
 follow_with_body=True, 3 min recorded; compare with the morning (median
 head-body gap, body range, turns) and the owner's impression. Pause question
 (hold or ease back) stays open for a later Conversation app session.
-- [ ] Done; result:
+- [x] Done (10:45-10:50): owner "it works well, I confirm it". 3 min, 0 errors,
+  face seen 87%, body -67..+106°, median head-body gap 5.3°; the client's
+  body target stayed 0 (the new stop/resume rules never triggered, as
+  expected with face tracking only). Robot back on 1.15.1 + six layers,
+  verified.
