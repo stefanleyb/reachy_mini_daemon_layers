@@ -194,3 +194,15 @@ head-body gap, body range, turns) and the owner's impression. Pause question
   body target stayed 0 (the new stop/resume rules never triggered, as
   expected with face tracking only). Robot back on 1.15.1 + six layers,
   verified.
+
+### Conversation app session with the PR (owner, 2026-12-09)
+
+Agreed plan: PR code (7a8d653f66) + motor hold via the safe swap (not the
+normal body-catch-up layer, which still adds its offset on top of app
+emotions). Compatibility checked: shared messages unchanged except our field;
+the app (1.3.0) will load the newer SDK from the test daemon's environment.
+Option switched on before the app starts (enable with follow_with_body, then
+disable: the choice is kept). Owner starts the app, talks ~5 min (chat, an
+emotion, look around, walk to the side while it speaks). Record head, body,
+client body target, face. Answers the open pause question by watching.
+- [ ] Done; result:
