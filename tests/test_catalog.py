@@ -43,6 +43,7 @@ LOCAL_SOURCES = {
     "face-tracking-tuning": ROOT / "layers" / "face_tracking_tuning",
     "body-catch-up": ROOT / "layers" / "body_catch_up",
     "camera-model": ROOT / "layers" / "camera_model",
+    "head-envelope": ROOT / "layers" / "head_envelope",
 }
 
 

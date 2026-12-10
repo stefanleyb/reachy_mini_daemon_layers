@@ -184,6 +184,29 @@
       }
     },
     {
+      "name": "head-envelope",
+      "version": "2026-12-10.3",
+      "kind": "permanent safety correction",
+      "path": "/opt/reachy-mini-layers/head-envelope",
+      "legacy_paths": [],
+      "order": 60,
+      "hook": "head_envelope",
+      "required_files": [
+        "head_envelope.py",
+        "verify.py"
+      ],
+      "compatible_daemon_versions": [
+        "1.16.0"
+      ],
+      "sha256": {
+        "head_envelope.py": "c1f87f59632a2cf11eddcee9061696a95cc3acfe27e10962148ae491d0d03624",
+        "verify.py": "6546a14514c3e8016a5e85b10f97651c597156beb3199d37f98b7b98dde37ddf"
+      },
+      "verifier": {
+        "type": "head_envelope"
+      }
+    },
+    {
       "name": "face-frame-sync",
       "version": "2026-12-09.1",
       "kind": "permanent correction",
