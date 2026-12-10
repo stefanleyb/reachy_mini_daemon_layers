@@ -1,16 +1,10 @@
-"""Turn towards the person: the shared core, as pure logic (no robot I/O).
+"""Body catch-up: pure logic (no robot I/O), copied from turn-towards-person 2026-12-08.6.
 
-Four parts with small interfaces (owner decision, 2026-12-05), so later
-senses and attention choices plug in without reworking this step:
-
-1. Observation sources produce :class:`Observation` (the daemon glue reads the
-   camera from the stock tracker; sound can be added later).
-2. :class:`PersonEstimate` keeps the best belief of where the person is.
-3. :class:`Aim` decides the horizontal direction to face: a tolerance before
-   re-aiming, a smooth re-aim, held when the person is lost.
-4. Actuation: the head turn (in the daemon glue) and :class:`BodyCentring`,
-   which drives the accepted Zone A / Zone B controller with the aim and moves
-   a body offset that is added to whatever body angle the app asks for.
+Used here: :class:`Aim` (``follow`` the stock tracking head direction,
+``release`` to the front, ``reset``) and :class:`BodyCentring`, which drives
+the Zone A / Zone B controller with that direction and moves a body offset
+added to whatever body angle the app asks for. The estimate, observation and
+tolerance parts come along with the copy and are not used by this layer.
 
 All angles are radians in the room (world) frame, 0 = the robot's front,
 positive = to the robot's left (counter-clockwise seen from above). Times are
@@ -24,7 +18,7 @@ import dataclasses
 import math
 from dataclasses import dataclass
 
-from ttp_body_controller import (
+from bcu_body_controller import (
     DEFAULT,
     BodyFollowConfig,
     CalmGoto,

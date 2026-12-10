@@ -35,8 +35,8 @@ from typing import Any
 
 import numpy as np
 
-VERSION = "2026-12-07.1"
-COMPATIBLE_DAEMON_VERSIONS = ("1.15.1",)
+VERSION = "2026-12-09.1"
+COMPATIBLE_DAEMON_VERSIONS = ("1.15.1", "1.16.0")
 MODEL_PATH = Path(__file__).with_name("camera_model.json")
 # The Wireless calibration at 3840x2592 (camera_constants, 1.15.1).
 WIRELESS_FX = 2001.8076426486707

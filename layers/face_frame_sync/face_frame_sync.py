@@ -50,8 +50,8 @@ import time
 from typing import Any, Callable
 
 
-VERSION = "2026-12-07.1"
-COMPATIBLE_DAEMON_VERSIONS = ("1.15.1",)
+VERSION = "2026-12-09.1"
+COMPATIBLE_DAEMON_VERSIONS = ("1.15.1", "1.16.0")
 POSE_HISTORY_S = 3.0
 # A frame can precede the first control tick by a fraction of one 50 Hz period
 # when tracking is enabled. Accept that boundary only.

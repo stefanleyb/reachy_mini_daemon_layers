@@ -1,13 +1,15 @@
-"""camera-model hook, exercised against the REAL 1.15.1 face-tracking module.
+"""camera-model hook, exercised against the REAL face-tracking module.
 
-Run with PYTHONPATH pointing at a daemon 1.15.1 source tree (see the README);
-on any other version the suite skips. GStreamer is never started.
+Run directly: ``python tests/test_camera_model.py`` runs once per daemon
+version in ``DAEMON_REFS`` (real source exported from ``upstream/reachy_mini``).
+GStreamer is never started.
 """
 
 from __future__ import annotations
 
 import importlib.metadata
 import importlib.util
+import os
 from pathlib import Path
 import sys
 import unittest
@@ -17,6 +19,67 @@ import numpy as np
 
 ROOT = Path(__file__).resolve().parent.parent
 LAYER = ROOT / "layers" / "camera_model"
+
+UPSTREAM_REPO = ROOT.parents[1] / "upstream" / "reachy_mini"
+# Each daemon version is exported from upstream/reachy_mini and tested in its
+# own process, reporting that version as the installed one (see main()).
+DAEMON_REFS = {"1.15.1": "v1.15.1", "1.16.0": "v1.16.0"}
+
+
+def _export(ref: str) -> Path:
+    import subprocess
+
+    target = ROOT / "tests" / ".daemon_src" / ref
+    if not (target / "src" / "reachy_mini").is_dir():
+        target.mkdir(parents=True, exist_ok=True)
+        archive = subprocess.run(
+            ["git", "-C", str(UPSTREAM_REPO), "archive", ref, "src/reachy_mini"],
+            check=True, capture_output=True,
+        ).stdout
+        subprocess.run(["tar", "-x", "-C", str(target)], input=archive, check=True)
+    return target / "src"
+
+
+def _report_exported_daemon() -> None:
+    """Make the exported tree look installed: its version, its location."""
+    src = Path(os.environ["REACHY_MINI_UPSTREAM_SRC"])
+    sys.path.insert(0, str(src))
+    real_version, real_distribution = importlib.metadata.version, importlib.metadata.distribution
+
+    class _Exported:
+        def __init__(self, dist):
+            self._dist = dist
+
+        def __getattr__(self, name):
+            return getattr(self._dist, name)
+
+        def locate_file(self, path):
+            return src / path
+
+    def version(name):
+        return os.environ["REACHY_MINI_DAEMON_VERSION"] if name == "reachy-mini" else real_version(name)
+
+    def distribution(name):
+        dist = real_distribution(name)
+        return _Exported(dist) if name == "reachy-mini" else dist
+
+    importlib.metadata.version, importlib.metadata.distribution = version, distribution
+
+
+def _version_loop() -> int:
+    import subprocess
+
+    status = 0
+    for name, ref in DAEMON_REFS.items():
+        print(f"== {Path(__file__).name} on daemon {name} ({ref})", flush=True)
+        env = dict(os.environ, REACHY_MINI_UPSTREAM_SRC=str(_export(ref)),
+                   REACHY_MINI_DAEMON_VERSION=name)
+        status |= subprocess.run([sys.executable, __file__], env=env).returncode
+    return status
+
+
+if os.environ.get("REACHY_MINI_UPSTREAM_SRC"):
+    _report_exported_daemon()
 
 
 def load():
@@ -35,8 +98,7 @@ class CameraModelTest(unittest.TestCase):
 
         self.ft, self.specs = ft, ReachyMiniWirelessCamSpecs()
         self.stock = ft.intrinsics_for_size
-        with mock.patch.object(importlib.metadata, "version", return_value="1.15.1"):
-            self.layer.apply()
+        self.layer.apply()
 
     def tearDown(self) -> None:
         self.layer.revert()
@@ -60,7 +122,7 @@ class CameraModelTest(unittest.TestCase):
 
     def test_refuses_an_unchecked_daemon(self) -> None:
         self.layer.revert()
-        with mock.patch.object(importlib.metadata, "version", return_value="1.16.0"):
+        with mock.patch.object(importlib.metadata, "version", return_value="9.9.9"):
             with self.assertRaises(RuntimeError):
                 self.layer.apply()
         self.assertFalse(self.layer.is_applied())
@@ -89,4 +151,6 @@ class CameraModelTest(unittest.TestCase):
 
 
 if __name__ == "__main__":
-    unittest.main()
+    if os.environ.get("REACHY_MINI_UPSTREAM_SRC"):
+        unittest.main()
+    sys.exit(_version_loop())
